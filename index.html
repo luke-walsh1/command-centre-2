@@ -1276,7 +1276,7 @@ V.planner=function(){
   var empty=!anyHtml&&!sched?'<div class="panel"><div class="empty">Nothing planned for this day. Add a task with a time to build your schedule, or without one to keep it in Anytime.</div></div>':'';
   return head('Daily planner',label+(isToday?' · Today':''),'<button class="btn ghost sm" data-act="pday" data-d="-1" aria-label="Previous day">‹</button><button class="btn ghost sm" data-act="pday" data-d="0">Today</button><button class="btn ghost sm" data-act="pday" data-d="1" aria-label="Next day">›</button>')+
   roll+status+
-  '<div class="panel"><form data-form="ptask" class="form"><input id="pt" type="text" maxlength="80" placeholder="Add a task or block" required aria-label="Task"><input id="ptm" type="time" aria-label="Time (optional)" value="'+(ui.pSlot!=null?pFmt(ui.pSlot):'')+'"><select id="pd" aria-label="Length">'+PDUR.map(function(o){return '<option value="'+o[0]+'">'+o[1]+'</option>'}).join('')+'</select><select id="prp" aria-label="Repeat"><option value="0">No repeat</option><option value="1">Every week on this day</option><option value="2">Every weekday</option><option value="3">Every day</option></select><button class="btn" type="submit">Add</button></form><p class="hint" style="margin:8px 0 0">Leave the time empty to keep it in Anytime. Tasks with a time appear in your schedule and remind you when it starts.</p></div>'+
+  '<div class="panel"><form data-form="ptask" class="form"><input id="pt" type="text" maxlength="80" placeholder="Add a task or block" required aria-label="Task"><input id="ptm" type="time" aria-label="Time (optional)" value="'+(ui.pSlot!=null?pFmt(ui.pSlot):'')+'"><select id="pd" aria-label="Length">'+pDurOpts(0)+'</select><input id="pdc" type="number" inputmode="numeric" min="0" max="1440" step="5" placeholder="or minutes" aria-label="Custom length in minutes" style="width:110px;flex:0 0 110px"><select id="prp" aria-label="Repeat"><option value="0">No repeat</option><option value="1">Every week on this day</option><option value="2">Every weekday</option><option value="3">Every day</option></select><button class="btn" type="submit">Add</button></form><p class="hint" style="margin:8px 0 0">Leave the time empty to keep it in Anytime. Tasks with a time appear in your schedule and remind you when it starts.</p></div>'+
   anyHtml+sched+empty+pTplPanel()+
   (done?'<div class="row"><button class="btn ghost sm" data-act="pclear">Clear '+done+' done task'+(done===1?'':'s')+'</button></div>':'');
 };
@@ -1348,7 +1348,7 @@ function qaClose(){ui.qa=null;qaRender()}
 function qaRender(){
   var q=$('#qa');if(!q)return;if(!ui.qa){q.hidden=true;q.innerHTML='';return}
   var t=ui.qa.tab,tabs=[['task','Task'],['habit','Habit'],['weight','Weight'],['run','Run']],body='';
-  if(t==='task')body='<form data-form="qatask" class="form"><input name="t" type="text" maxlength="80" placeholder="What needs doing?" required aria-label="Task" style="flex:1 1 100%"><input name="tm" type="time" aria-label="Time (optional)"><select name="d" aria-label="Length">'+PDUR.map(function(o){return '<option value="'+o[0]+'">'+o[1]+'</option>'}).join('')+'</select><select name="day" aria-label="Day"><option value="0">Today</option><option value="1">Tomorrow</option></select><button class="btn" type="submit">Add</button></form>';
+  if(t==='task')body='<form data-form="qatask" class="form"><input name="t" type="text" maxlength="80" placeholder="What needs doing?" required aria-label="Task" style="flex:1 1 100%"><input name="tm" type="time" aria-label="Time (optional)"><select name="d" aria-label="Length">'+pDurOpts(0)+'</select><input name="dc" type="number" inputmode="numeric" min="0" max="1440" step="5" placeholder="or minutes" aria-label="Custom length in minutes" style="width:110px;flex:0 0 110px"><select name="day" aria-label="Day"><option value="0">Today</option><option value="1">Tomorrow</option></select><button class="btn" type="submit">Add</button></form>';
   else if(t==='habit'){var td=today();body=S.habits.length?'<p class="hint" style="margin:0 0 8px">Tap to check off today.</p><div class="chips">'+S.habits.map(function(h){var on=!!h.days[td];return '<button type="button" class="chip'+(on?' on':'')+'" data-act="qahab" data-id="'+h.id+'" aria-pressed="'+on+'">'+esc(h.name)+'</button>'}).join('')+'</div>':'<p class="hint">No habits yet. Add some on the Habits tab.</p>'}
   else if(t==='weight'){var l=wLatest();body='<form data-form="qaweight" class="form"><input name="v" type="number" min="20" max="400" step="0.1" placeholder="kg" value="'+(l?fmtKg(l.v):'')+'" required aria-label="Weight in kilograms"><button class="btn" type="submit">Log today</button></form>'}
   else body='<form data-form="qarun" class="form">'+runFields()+'<button class="btn" type="submit">Add run</button></form>';
@@ -1448,7 +1448,8 @@ function sugFor(name,tr){
   return {text:'Aim for '+tr+' reps at '+top+' kg before adding weight.',w:top};
 }
 /* ---------- daily planner ---------- */
-var PDUR=[[0,'No length'],[15,'15 min'],[30,'30 min'],[45,'45 min'],[60,'1 hour'],[90,'1.5 hours'],[120,'2 hours'],[180,'3 hours']];
+var PDUR=[[0,'No length'],[15,'15 min'],[30,'30 min'],[45,'45 min'],[60,'1 hour'],[90,'1.5 hours'],[120,'2 hours'],[180,'3 hours'],[240,'4 hours'],[300,'5 hours'],[360,'6 hours'],[480,'8 hours'],[600,'10 hours'],[720,'12 hours']];
+function pDurOpts(cur){var l=PDUR.slice();if(cur&&!l.some(function(o){return o[0]===cur}))l.push([cur,durText(cur)]);l.sort(function(a,b){return a[0]-b[0]});return l.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===cur?' selected':'')+'>'+o[1]+'</option>'}).join('')}
 function pGet(k){return S.plan[k]||[]}
 function pFmt(m){m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%60)}
 function durText(m){var h=Math.floor(m/60),r=m%60;return h?(r?h+'h '+r+'m':h+'h'):r+'m'}
@@ -1486,7 +1487,7 @@ function pTplPanel(){
 }
 function pRow(t,opts){
   var ed=ui.pEdit===t.id,k=ui.pDate||today();
-  var editor=ed?'<div class="pedit form" style="flex-basis:100%;margin-top:6px"><input type="text" maxlength="80" value="'+esc(t.title)+'" data-chg="ptitle" data-id="'+t.id+'" aria-label="Task title" style="flex:1 1 160px;min-width:0"><input type="time" value="'+esc(t.time||'')+'" data-chg="ptime" data-id="'+t.id+'" aria-label="Time"><select data-chg="pdur" data-id="'+t.id+'" aria-label="Length">'+PDUR.map(function(o){return '<option value="'+o[0]+'"'+((t.dur||0)===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select><input type="date" value="'+k+'" data-chg="pdate" data-id="'+t.id+'" aria-label="Move to day"></div>':'';
+  var editor=ed?'<div class="pedit form" style="flex-basis:100%;margin-top:6px"><input type="text" maxlength="80" value="'+esc(t.title)+'" data-chg="ptitle" data-id="'+t.id+'" aria-label="Task title" style="flex:1 1 160px;min-width:0"><input type="time" value="'+esc(t.time||'')+'" data-chg="ptime" data-id="'+t.id+'" aria-label="Time"><select data-chg="pdur" data-id="'+t.id+'" aria-label="Length">'+pDurOpts(t.dur||0)+'</select><input type="number" inputmode="numeric" min="0" max="1440" step="5" placeholder="min" data-chg="pdur" data-id="'+t.id+'" aria-label="Custom length in minutes" style="width:84px;flex:0 0 84px"><input type="date" value="'+k+'" data-chg="pdate" data-id="'+t.id+'" aria-label="Move to day"></div>':'';
   return '<li'+(opts.grip?' data-row':'')+' class="prow'+(t.done?' done':'')+(opts.cur?' cur':'')+'">'+(opts.grip?grip('plan',t.title):'')+(opts.lead||'')+
     '<input type="checkbox" data-chg="pdone" data-id="'+t.id+'"'+(t.done?' checked':'')+' aria-label="Done: '+esc(t.title)+'"><span class="grow">'+esc(t.title)+(t.rep?' <span class="hint" title="Repeats">↻</span>':'')+(t.dur?' <span class="hint">'+durText(t.dur)+'</span>':'')+'</span>'+
     '<button class="btn ghost sm" data-act="pedit" data-id="'+t.id+'" aria-pressed="'+ed+'">'+(ed?'Close':'Edit')+'</button>'+delBtn('ptask',t.id,'','✕')+editor+'</li>';
@@ -1829,7 +1830,7 @@ var F={
   S.live.entries.push(liveEntry(name,3,8));save();render();
  },
  ptpl:function(){var k=ui.pDate||today(),n=$('#tpn').value.trim();if(!n||!pGet(k).length)return;S.planTpl.push({id:uid(),name:n,tasks:pGet(k).map(function(t){return {title:t.title,time:t.time||'',dur:t.dur||0}})});save();render();toast('Template saved.')},
- ptask:function(){var t=$('#pt').value.trim();if(!t)return;ui.pSlot=null;var tm=$('#ptm').value||'',k=ui.pDate||today(),dur=+$('#pd').value||0,rp=+($('#prp')?$('#prp').value:0)||0,item={id:uid(),title:t,time:tm,dur:dur,done:false};(S.plan[k]=S.plan[k]||[]).push(item);
+ ptask:function(){var t=$('#pt').value.trim();if(!t)return;ui.pSlot=null;var tm=$('#ptm').value||'',k=ui.pDate||today(),dur=Math.min(1440,Math.max(0,Math.round(+($('#pdc')&&$('#pdc').value)||+$('#pd').value||0))),rp=+($('#prp')?$('#prp').value:0)||0,item={id:uid(),title:t,time:tm,dur:dur,done:false};(S.plan[k]=S.plan[k]||[]).push(item);
   if(rp){var days=rp===1?[(parse(k).getDay()+6)%7]:rp===2?[0,1,2,3,4]:[0,1,2,3,4,5,6],rule={id:uid(),title:t,time:tm,dur:dur,days:days,start:k};S.planRep.push(rule);item.rep=rule.id;S.planRepDone[k]=(S.planRepDone[k]||[]).concat([rule.id])}
   save();render();if(rp)toast('Repeats: '+repText(S.planRep[S.planRep.length-1].days)+'.');var i=$('#pt');if(i)i.focus()},
  mstep:function(){var n=$('#mn2').value.trim(),m=clamp($('#mm2').value,1,240);if(!n)return;S.morn.steps.push({id:uid(),name:n,min:m});save();render();var i=$('#mn2');if(i)i.focus()},
@@ -1838,7 +1839,7 @@ var F={
  runedit:function(f){var r=S.runs.filter(function(x){return x.id===f.dataset.id})[0];if(!r)return;var o=runRead(f),e=runCheck(o.d,o.km,o.sec);if(e){toast(e);return}r.date=o.d;r.km=Math.round(o.km*1000)/1000;r.sec=Math.round(o.sec*100)/100;r.note=o.note;ui.rEdit=null;save();render();toast('Run updated.')},
  qarun:function(f){if(doRun(runRead(f)))qaClose()},
  qaweight:function(f){var v=num(f.querySelector('[name=v]').value);if(v<20||v>400){toast('Enter a weight between 20 and 400 kg.');return}S.weights[today()]=Math.round(v*10)/10;save();qaClose();render();toast('Weight logged.')},
- qatask:function(f){var q=function(n){return f.querySelector('[name='+n+']')},t=q('t').value.trim();if(!t)return;var k=iso(addDays(new Date(),+q('day').value||0));(S.plan[k]=S.plan[k]||[]).push({id:uid(),title:t,time:q('tm').value||'',dur:+q('d').value||0,done:false});save();qaClose();render();toast('Added to '+(k===today()?'today':'tomorrow')+'.')},
+ qatask:function(f){var q=function(n){return f.querySelector('[name='+n+']')},t=q('t').value.trim();if(!t)return;var k=iso(addDays(new Date(),+q('day').value||0));(S.plan[k]=S.plan[k]||[]).push({id:uid(),title:t,time:q('tm').value||'',dur:Math.min(1440,Math.round(+(q('dc')&&q('dc').value)||+q('d').value||0)),done:false});save();qaClose();render();toast('Added to '+(k===today()?'today':'tomorrow')+'.')},
  weight:function(){var d=$('#wd').value||today(),v=num($('#wv').value);if(d>today()){toast('That date is in the future.');return}if(v<20||v>400){toast('Enter a weight between 20 and 400 kg.');return}S.weights[d]=Math.round(v*10)/10;save();toast('Weight logged.');render()},
  wtarget:function(){var v=num($('#wt').value);if(v<20||v>400){toast('Enter a weight between 20 and 400 kg.');return}S.wtarget=Math.round(v*10)/10;save();render()},
  review:function(){var k=iso(addDays(mondayOf(new Date()),ui.revOff*7)),o={well:$('#rw').value.trim(),hard:$('#rh').value.trim(),next:$('#rn').value.trim()};if(o.well||o.hard||o.next){o.t=Date.now();S.reviews[k]=o}else delete S.reviews[k];save();toast('Review saved.');render()},
@@ -1878,7 +1879,7 @@ var C={
  pdone:function(el){var t=C.ptaskf(el.dataset.id);if(t){t.done=el.checked;save();render()}},
  ptitle:function(el){var t=C.ptaskf(el.dataset.id),v=el.value.trim();if(t&&v){t.title=v;save()}},
  ptime:function(el){var t=C.ptaskf(el.dataset.id);if(t){t.time=el.value||'';save();render()}},
- pdur:function(el){var t=C.ptaskf(el.dataset.id);if(t){t.dur=+el.value||0;save();render()}},
+ pdur:function(el){var t=C.ptaskf(el.dataset.id);if(t){t.dur=Math.min(1440,Math.max(0,Math.round(+el.value||0)));save();render()}},
  pdate:function(el){var k=ui.pDate||today(),t=C.ptaskf(el.dataset.id),nk=el.value;if(!t||!nk||nk===k)return;S.plan[k]=pGet(k).filter(function(x){return x!==t});(S.plan[nk]=S.plan[nk]||[]).push(t);ui.pEdit=null;save();render();toast('Moved to '+parse(nk).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+'.')},
  mname:function(el){var x=S.morn.steps.filter(function(y){return y.id===el.dataset.id})[0];if(x&&el.value.trim())x.name=el.value.trim();save()},
  mmin:function(el){var x=S.morn.steps.filter(function(y){return y.id===el.dataset.id})[0];if(x){x.min=clamp(el.value,1,240);el.value=x.min;save();render()}},
