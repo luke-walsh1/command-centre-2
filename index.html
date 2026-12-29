@@ -1602,12 +1602,36 @@ function lineChart(pts,unit,label){
    (pts.length>1?'<polyline class="wl" points="'+line+'"/>':'')+dots+'<text x="34" y="122" style="text-anchor:start">'+short(pts[0].k)+'</text>'+(pts.length>1?'<text x="296" y="122" style="text-anchor:end">'+short(pts[pts.length-1].k)+'</text>':'')+'</svg>';
 }
 
+/* ---------- NFC tag links ---------- */
+function tapOptions(){var o=[['workout','Start today\'s workout'],['morning','Morning routine'],['focus','Start focus timer'],['run','Log a run'],['plan','Add a task']];S.habits.forEach(function(h){o.push(['habit/'+h.id,'Habit: '+h.name])});return o}
+function tapUrl(code){return location.href.split('#')[0].replace(/index\.html$/,'')+'#tap/'+code}
+function tapRun(code){
+  var p=code.split('/'),k=p[0],td=today();
+  history.replaceState(null,'',location.pathname+location.search);
+  if(k==='habit'){var h=S.habits.filter(function(x){return x.id===p[1]})[0];setView('habits');if(!h){toast('That tag points to a habit that no longer exists.');return}
+    if(h.days[td]){toast(h.name+' was already done today.')}else{h.days[td]=true;save();render();toast(h.name+' done \u2713')}}
+  else if(k==='workout'){ui.planDay=(new Date().getDay()+6)%7;if(S.live)A.liveresume();else A.startlive()}
+  else if(k==='morning')setView('morning');
+  else if(k==='focus'){setView('focus');if(!ui.t.running)A.tgo()}
+  else if(k==='run'){setView('run');ui.qa={tab:'run'};qaRender()}
+  else if(k==='plan'){setView('planner');ui.qa={tab:'task'};qaRender()}
+  else setView('home');
+}
+function nfcPanel(){
+  var sel=ui.nfcSel||'workout',code=tapOptions().filter(function(o){return o[0]===sel}).length?sel:'workout',url=tapUrl(code);
+  return '<div class="panel"><h3>NFC tags</h3><p class="muted" style="margin:0 0 12px">Pick what a tag should do, then write it. Tapping the tag with your phone opens Orbit and does it.</p>'+
+  '<div class="form"><select data-chg="nfcsel" aria-label="What the tag does" style="flex:1 1 220px">'+tapOptions().map(function(o){return '<option value="'+esc(o[0])+'"'+(o[0]===code?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')+'</select></div>'+
+  '<input id="nfcurl" type="text" readonly value="'+esc(url)+'" aria-label="Tag link" style="margin-top:10px;width:100%">'+
+  '<div class="row" style="margin-top:10px"><button class="btn" data-act="nfcwrite"'+(('NDEFReader' in window)?'':' disabled')+'>Write to tag</button><button class="btn ghost" data-act="nfccopy">Copy link</button></div>'+
+  '<p class="hint" style="margin-top:10px">'+(('NDEFReader' in window)?'Tap Write, then hold the tag to the back of your phone. ':'Writing from here needs Chrome on Android. ')+'Or copy the link and use NFC Tools: Write &rarr; Add a record &rarr; URL/URI &rarr; paste.</p>'+
+  (ui.nfcMsg?'<p role="status" style="margin:8px 0 0;font-weight:600">'+esc(ui.nfcMsg)+'</p>':'')+'</div>';
+}
 V.prefs=function(){
   return head('Settings &amp; data')+
   '<div class="panel"><h3>Appearance</h3><div class="seg" role="group" aria-label="Theme">'+['light','dark','system'].map(function(t){return '<button data-act="theme" data-t="'+t+'" aria-pressed="'+(S.theme===t)+'">'+t[0].toUpperCase()+t.slice(1)+'</button>'}).join('')+'</div>'+
   '<div class="lab2" style="margin:16px 0 8px">Accent colour</div><div class="sw">'+Object.keys(HUES).map(function(k){return '<button data-act="hue" data-h="'+HUES[k]+'" aria-pressed="'+(S.hue===HUES[k])+'" aria-label="'+k+'" title="'+k+'" style="background:hsl('+HUES[k]+' 65% 50%)"></button>'}).join('')+'</div></div>'+
   authPanel()+
-  installPanel()+
+  installPanel()+nfcPanel()+
   '<div class="panel"><h3>Data</h3><div class="row"><button class="btn" data-act="export">Export JSON</button><button class="btn ghost" data-act="importtoggle">Import JSON</button></div>'+
   (ui.exportText?'<p class="muted" style="margin:12px 0 6px">Copy this backup and keep it somewhere safe.</p><textarea id="expt" readonly>'+esc(ui.exportText)+'</textarea>':'')+
   (ui.importOpen?'<div style="margin-top:12px"><input type="file" id="impfile" accept=".json,application/json" aria-label="Backup file"><p class="muted" style="margin:10px 0 6px">Or paste a backup here.</p><textarea id="impt" placeholder="{ … }"></textarea><div class="row" style="margin-top:8px"><button class="btn" data-act="doimport">Replace my data with this</button></div></div>':'')+'</div>'+
@@ -1668,6 +1692,8 @@ var A={
  wosrm:function(el){var e=woGet().entries[+el.dataset.ei];e.sets.splice(+el.dataset.si,1);save();render()},
  tdstart:function(){ui.planDay=(new Date().getDay()+6)%7;if(S.live)A.liveresume();else{A.startlive()}},
  tdtask:function(el){var k=today(),t=pGet(k).filter(function(x){return x.id===el.dataset.id})[0];if(t){t.done=true;save();render()}},
+ nfccopy:function(){var u=$('#nfcurl').value;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){ui.nfcMsg='Link copied.';render()},function(){$('#nfcurl').select();ui.nfcMsg='Select and copy the link above.';render()})},
+ nfcwrite:async function(){try{ui.nfcMsg='Hold the tag to the back of your phone\u2026';render();var r=new NDEFReader();await r.write({records:[{recordType:'url',data:$('#nfcurl').value}]});ui.nfcMsg='Written \u2713 Tap the tag to test it.'}catch(e){ui.nfcMsg='Could not write: '+(e&&e.name==='NotAllowedError'?'permission or NFC is off.':(e&&e.message)||'try again.')}render()},
  wutog:function(){var e=S.live.entries[ui.liveEi],s=e.sets[curSi(e)];s.wu=!s.wu;if(s.wu)s.pr=false;save();render()},
  wstep:function(el){var e=S.live.entries[ui.liveEi],s=e.sets[curSi(e)],c=num(s.w);s.w=Math.max(0,Math.round((c+(+el.dataset.d))*100)/100);save();render()},
  rstep:function(el){var e=S.live.entries[ui.liveEi],s=e.sets[curSi(e)];s.r=Math.max(0,Math.round(num(s.r)+(+el.dataset.d)));save();render()},
@@ -1867,6 +1893,7 @@ var C={
  wod:function(el){if(!/^\d{4}-\d{2}-\d{2}$/.test(el.value))return;var w=woGet();w.date=el.value;S.workouts=S.workouts.map(function(x,i){return {x:x,i:i}}).sort(function(a,b){return a.x.date<b.x.date?-1:a.x.date>b.x.date?1:a.i-b.i}).map(function(o){return o.x});save()},
  wos:function(el){var q=woGet().entries[+el.dataset.ei].sets[+el.dataset.si],f=el.dataset.f;q[f]=Math.max(0,num(el.value));save()},
  woswu:function(el){var q=woGet().entries[+el.dataset.ei].sets[+el.dataset.si];if(el.checked)q.wu=1;else delete q.wu;save()},
+ nfcsel:function(el){ui.nfcSel=el.value;ui.nfcMsg='';render()},
  lw:function(el){S.live.entries[+el.dataset.ei].sets[+el.dataset.si].w=el.value===''?'':num(el.value);save()},
  lr:function(el){S.live.entries[+el.dataset.ei].sets[+el.dataset.si].r=el.value===''?'':num(el.value);save()},
  ld:function(el){markSet(+el.dataset.ei,+el.dataset.si,el.checked);save();render()},
@@ -2046,7 +2073,7 @@ document.addEventListener('keydown',function(e){
   var gs=document.querySelectorAll('[data-grip="'+kind+'"]');if(gs[j])gs[j].focus();
 });
 function setView(v){var rb=$('#railbar');if(rb)rb.classList.remove('hide');if(!V[v])v='home';if(v!=='gym-stats'){ui.exDetail=null;ui.editWo=null}if(v==='gym-plan'&&false)ui.liveMode=false;ui.view=v;ui.confirm=null;render();window.scrollTo(0,0);if(v==='planner')pFocusNow()}
-window.addEventListener('hashchange',function(){setView(location.hash.replace('#','')||'home')});
+window.addEventListener('hashchange',function(){var h=location.hash.replace('#','');if(h.indexOf('tap/')===0&&!gated()){tapRun(h.slice(4));return}setView(h||'home')});
 
 /* ---------- boot ---------- */
 (async function(){
@@ -2057,6 +2084,7 @@ window.addEventListener('hashchange',function(){setView(location.hash.replace('#
   ui.day=today();pMat(ui.day);
   render();
   if(ui.view==='planner')pFocusNow();
+  (function(){var h=location.hash.replace('#','');if(h.indexOf('tap/')===0){if(gated()){history.replaceState(null,'',location.pathname)}else tapRun(h.slice(4))}})();
   miniLoad();miniRender();
   if(D.start)D.start(window.CC);
 })();
