@@ -1654,6 +1654,7 @@ function render(){
   renderRail();paintRest();
   document.querySelectorAll('select[data-cust]').forEach(function(sel){sel.dispatchEvent(new Event('change',{bubbles:true}))});
   window.scrollTo(0,y);
+  if(!g&&ui.pendingTap){var tc=ui.pendingTap;ui.pendingTap=null;setTimeout(function(){tapRun(tc)},0)}
 }
 function applyTheme(){
   var r=document.documentElement;
@@ -2073,7 +2074,7 @@ document.addEventListener('keydown',function(e){
   var gs=document.querySelectorAll('[data-grip="'+kind+'"]');if(gs[j])gs[j].focus();
 });
 function setView(v){var rb=$('#railbar');if(rb)rb.classList.remove('hide');if(!V[v])v='home';if(v!=='gym-stats'){ui.exDetail=null;ui.editWo=null}if(v==='gym-plan'&&false)ui.liveMode=false;ui.view=v;ui.confirm=null;render();window.scrollTo(0,0);if(v==='planner')pFocusNow()}
-window.addEventListener('hashchange',function(){var h=location.hash.replace('#','');if(h.indexOf('tap/')===0&&!gated()){tapRun(h.slice(4));return}setView(h||'home')});
+window.addEventListener('hashchange',function(){var h=location.hash.replace('#','');if(h.indexOf('tap/')===0){ui.pendingTap=h.slice(4);if(!gated()){var c=ui.pendingTap;ui.pendingTap=null;tapRun(c)}return}setView(h||'home')});
 
 /* ---------- boot ---------- */
 (async function(){
@@ -2084,7 +2085,7 @@ window.addEventListener('hashchange',function(){var h=location.hash.replace('#',
   ui.day=today();pMat(ui.day);
   render();
   if(ui.view==='planner')pFocusNow();
-  (function(){var h=location.hash.replace('#','');if(h.indexOf('tap/')===0){if(gated()){history.replaceState(null,'',location.pathname)}else tapRun(h.slice(4))}})();
+  (function(){var h=location.hash.replace('#','');if(h.indexOf('tap/')===0)ui.pendingTap=h.slice(4)})();
   miniLoad();miniRender();
   if(D.start)D.start(window.CC);
 })();
