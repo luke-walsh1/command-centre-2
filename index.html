@@ -302,6 +302,8 @@ main#app{padding-bottom:84px}
 .tlslot:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}
 .tlh{position:absolute;left:0;right:0;height:0;border-top:1px solid var(--line);pointer-events:none}
 .tlh span{position:absolute;top:-8px;left:0;width:46px;font-size:12px;color:var(--muted);background:var(--surface)}
+.bcover{width:56px;height:84px;object-fit:cover;border-radius:6px;flex:none;border:1px solid var(--line);background:var(--surface)}
+.bcover.ph{display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:var(--accent);background:var(--accent-soft)}
 .tlc{position:absolute;z-index:1;display:flex;align-items:flex-start;gap:8px;padding:6px 8px;border-radius:10px;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));overflow:hidden;text-align:left;color:var(--text)}
 .tlc input[type=checkbox]{flex:none;margin-top:2px;width:20px;height:20px}
 .tlt{display:flex;flex-direction:column;gap:2px;min-width:0;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer;flex:1}
@@ -1357,11 +1359,27 @@ function qaRender(){
   var i=q.querySelector('input,select');if(i&&t!=='habit')i.focus();
 }
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&ui.qa)qaClose()});
+/* ---------- book covers (Open Library, no key) ---------- */
+function coverList(title,author){
+  var u='https://openlibrary.org/search.json?limit=8&fields=cover_i&title='+encodeURIComponent(title)+(author?'&author='+encodeURIComponent(author):'');
+  return fetch(u).then(function(r){return r.ok?r.json():{docs:[]}}).then(function(j){return (j.docs||[]).filter(function(d){return d.cover_i}).map(function(d){return 'https://covers.openlibrary.org/b/id/'+d.cover_i+'-M.jpg'})}).catch(function(){return []});
+}
+function coverFill(b,step){
+  return coverList(b.title,b.author).then(function(l){
+    if(!l.length){b.cvNone=true;return false}
+    b.cvi=step?((b.cvi||0)+1)%l.length:0;b.cover=l[b.cvi];delete b.cvNone;return true});
+}
+function coverBackfill(){
+  ui.cvTry=ui.cvTry||{};
+  S.books.filter(function(b){return !b.cover&&!b.cvNone&&!ui.cvTry[b.id]}).forEach(function(b){
+    ui.cvTry[b.id]=1;coverFill(b).then(function(){save();if(ui.view==='books')render()})});
+}
 V.books=function(){
+  setTimeout(coverBackfill,0);
   return head('Book tracker',S.books.filter(function(b){return b.cur>=b.pages&&b.pages}).length+' finished · '+S.books.filter(function(b){return b.cur<b.pages}).length+' in progress')+
   (S.books.length?'<div class="grid">'+S.books.map(function(b){var p=b.pages?Math.round(b.cur/b.pages*100):0;
-    return '<div class="panel"><div class="row" style="justify-content:space-between;align-items:flex-start"><div style="min-width:0"><strong style="overflow-wrap:anywhere">'+esc(b.title)+'</strong><div class="muted" style="overflow-wrap:anywhere">'+esc(b.author||'Unknown author')+'</div></div>'+(p>=100?'<span class="pill">Finished</span>':'')+'</div>'+
-    '<div style="margin:12px 0 6px">'+bar(p)+'</div><div class="form"><input type="number" min="0" max="'+b.pages+'" value="'+b.cur+'" data-chg="bookpg" data-id="'+b.id+'" style="width:90px" aria-label="Current page"><span class="mono muted">/ '+b.pages+' pages · '+p+'%</span></div><div style="margin-top:10px">'+delBtn('book',b.id)+'</div></div>'}).join('')+'</div>':'<div class="empty">No books yet.</div>')+
+    return '<div class="panel"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px">'+(b.cover?'<img class="bcover" src="'+esc(b.cover)+'" alt="Cover of '+esc(b.title)+'" loading="lazy">':'<div class="bcover ph" aria-hidden="true">'+esc((b.title||'?').trim().charAt(0).toUpperCase())+'</div>')+'<div style="min-width:0;flex:1"><strong style="overflow-wrap:anywhere">'+esc(b.title)+'</strong><div class="muted" style="overflow-wrap:anywhere">'+esc(b.author||'Unknown author')+'</div></div>'+(p>=100?'<span class="pill">Finished</span>':'')+'</div>'+
+    '<div style="margin:12px 0 6px">'+bar(p)+'</div><div class="form"><input type="number" min="0" max="'+b.pages+'" value="'+b.cur+'" data-chg="bookpg" data-id="'+b.id+'" style="width:90px" aria-label="Current page"><span class="mono muted">/ '+b.pages+' pages · '+p+'%</span></div><div class="row" style="margin-top:10px"><button class="btn ghost sm" data-act="bookcover" data-id="'+b.id+'">'+(b.cover?'Change cover':'Find cover')+'</button>'+delBtn('book',b.id)+'</div></div>'}).join('')+'</div>':'<div class="empty">No books yet.</div>')+
   '<div class="panel"><h3>Add a book</h3><form data-form="book" class="form"><input id="bt" type="text" maxlength="100" placeholder="Title" required aria-label="Title"><input id="ba" type="text" maxlength="80" placeholder="Author" aria-label="Author"><input id="bp" type="number" min="1" max="5000" placeholder="Pages" required aria-label="Total pages"><button class="btn" type="submit">Add book</button></form></div>';
 };
 
@@ -1693,6 +1711,7 @@ var A={
  wosrm:function(el){var e=woGet().entries[+el.dataset.ei];e.sets.splice(+el.dataset.si,1);save();render()},
  tdstart:function(){ui.planDay=(new Date().getDay()+6)%7;if(S.live)A.liveresume();else{A.startlive()}},
  tdtask:function(el){var k=today(),t=pGet(k).filter(function(x){return x.id===el.dataset.id})[0];if(t){t.done=true;save();render()}},
+ bookcover:function(el){var b=S.books.filter(function(x){return x.id===el.dataset.id})[0];if(!b)return;el.disabled=true;el.textContent='Searching\u2026';coverFill(b,!!b.cover).then(function(f){save();render();if(!f)toast('No cover found for that title.')})},
  nfccopy:function(){var u=$('#nfcurl').value;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){ui.nfcMsg='Link copied.';render()},function(){$('#nfcurl').select();ui.nfcMsg='Select and copy the link above.';render()})},
  nfcwrite:async function(){try{ui.nfcMsg='Hold the tag to the back of your phone\u2026';render();var r=new NDEFReader();await r.write({records:[{recordType:'url',data:$('#nfcurl').value}]});ui.nfcMsg='Written \u2713 Tap the tag to test it.'}catch(e){ui.nfcMsg='Could not write: '+(e&&e.name==='NotAllowedError'?'permission or NFC is off.':(e&&e.message)||'try again.')}render()},
  wutog:function(){var e=S.live.entries[ui.liveEi],s=e.sets[curSi(e)];s.wu=!s.wu;if(s.wu)s.pr=false;save();render()},

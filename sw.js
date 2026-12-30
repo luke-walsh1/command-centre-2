@@ -1,7 +1,7 @@
 /* Network first: online you always get the newest version; offline you get the last saved copy.
    Supabase API calls are never touched. */
-const CACHE = 'cc-shell-v9';
-const EXTRA_HOSTS = ['cdn.jsdelivr.net', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+const CACHE = 'cc-shell-v10';
+const EXTRA_HOSTS = ['cdn.jsdelivr.net', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com','covers.openlibrary.org'];
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
