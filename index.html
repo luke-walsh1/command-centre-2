@@ -302,10 +302,21 @@ main#app{padding-bottom:84px}
 .tlslot:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}
 .tlh{position:absolute;left:0;right:0;height:0;border-top:1px solid var(--line);pointer-events:none}
 .tlh span{position:absolute;top:-8px;left:0;width:46px;font-size:12px;color:var(--muted);background:var(--surface)}
-.bgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.bcard{display:flex;flex-direction:column;padding:12px;min-width:0}
-.bcover{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;display:block;border:1px solid var(--line);background:var(--surface)}
+.bgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}
+.bcard{display:flex;flex-direction:column;min-width:0}
+.bcw{position:relative;border-radius:10px;overflow:hidden;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;box-shadow:0 6px 16px -8px rgba(20,23,43,.45)}
+.bcw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bcover{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;background:var(--surface);pointer-events:none}
 .bcover.ph{display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:800;color:var(--accent);background:var(--accent-soft)}
+.bbar{margin:10px 0 8px}
+.btitle strong{display:block;font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+.bauth{font-size:12px;overflow-wrap:anywhere}
+.bpg{display:flex;align-items:center;gap:8px;margin-top:6px}
+.bpg input{width:58px;flex:none;padding:6px 8px;font-size:14px}
+.bpg span{font-size:11px;white-space:nowrap}
+.bmenu{position:absolute;inset:0;background:rgba(11,15,25,.82);display:flex;flex-direction:column;justify-content:center;gap:8px;padding:12px}
+.bmenu .btn{width:100%;justify-content:center;min-height:44px;animation:bmin .45s steps(1) backwards}
+@keyframes bmin{from{pointer-events:none}to{pointer-events:auto}}
 .tlc{position:absolute;z-index:1;display:flex;align-items:flex-start;gap:8px;padding:6px 8px;border-radius:10px;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));overflow:hidden;text-align:left;color:var(--text)}
 .tlc input[type=checkbox]{flex:none;margin-top:2px;width:20px;height:20px}
 .tlt{display:flex;flex-direction:column;gap:2px;min-width:0;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer;flex:1}
@@ -1380,11 +1391,12 @@ V.books=function(){
   setTimeout(coverBackfill,0);
   return head('Book tracker',S.books.filter(function(b){return b.cur>=b.pages&&b.pages}).length+' finished · '+S.books.filter(function(b){return b.cur<b.pages}).length+' in progress')+
   (S.books.length?'<div class="bgrid">'+S.books.map(function(b){var p=b.pages?Math.round(b.cur/b.pages*100):0;
-    return '<div class="panel bcard">'+(b.cover?'<img class="bcover" src="'+esc(b.cover)+'" alt="Cover of '+esc(b.title)+'" loading="lazy">':'<div class="bcover ph" aria-hidden="true">'+esc((b.title||'?').trim().charAt(0).toUpperCase())+'</div>')+
-    '<div style="margin:10px 0 8px">'+bar(p)+'</div>'+
-    '<div class="btitle"><strong style="overflow-wrap:anywhere">'+esc(b.title)+'</strong>'+(p>=100?' <span class="pill">Finished</span>':'')+'<div class="muted" style="overflow-wrap:anywhere;font-size:13px">'+esc(b.author||'Unknown author')+'</div></div>'+
-    '<div class="form" style="margin-top:8px;flex-wrap:nowrap"><input type="number" min="0" max="'+b.pages+'" value="'+b.cur+'" data-chg="bookpg" data-id="'+b.id+'" style="width:62px;flex:none" aria-label="Current page"><span class="mono muted" style="font-size:11px;white-space:nowrap">/ '+b.pages+' · '+p+'%</span></div>'+
-    '<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn ghost sm" data-act="bookcover" data-id="'+b.id+'">'+(b.cover?'Change cover':'Find cover')+'</button>'+delBtn('book',b.id)+'</div></div>'}).join('')+'</div>':'<div class="empty">No books yet.</div>')+
+    var cv=(b.cover?'<img class="bcover" src="'+esc(b.cover)+'" alt="" loading="lazy" draggable="false">':'<div class="bcover ph" aria-hidden="true">'+esc((b.title||'?').trim().charAt(0).toUpperCase())+'</div>');
+    var menu=ui.bookMenu===b.id?'<div class="bmenu"><button class="btn sm" data-act="bookcover" data-id="'+b.id+'">'+(b.cover?'Change cover':'Find cover')+'</button>'+delBtn('book',b.id)+'<button class="btn sm ghost" data-act="bookmenuclose">Done</button></div>':'';
+    return '<div class="bcard"><div class="bcw" data-book="'+b.id+'" role="button" tabindex="0" aria-label="'+esc(b.title)+' — hold or press Enter for options" data-act="bookkey">'+cv+menu+'</div>'+
+    '<div class="bbar">'+bar(p)+'</div>'+
+    '<div class="btitle"><strong>'+esc(b.title)+'</strong>'+(p>=100?' <span class="pill">Done</span>':'')+'<div class="muted bauth">'+esc(b.author||'Unknown author')+'</div></div>'+
+    '<div class="bpg"><input type="number" min="0" max="'+b.pages+'" value="'+b.cur+'" data-chg="bookpg" data-id="'+b.id+'" aria-label="Current page of '+esc(b.title)+'"><span class="mono muted">/ '+b.pages+' · '+p+'%</span></div></div>'}).join('')+'</div>':'<div class="empty">No books yet.</div>')+
   '<div class="panel"><h3>Add a book</h3><form data-form="book" class="form"><input id="bt" type="text" maxlength="100" placeholder="Title" required aria-label="Title"><input id="ba" type="text" maxlength="80" placeholder="Author" aria-label="Author"><input id="bp" type="number" min="1" max="5000" placeholder="Pages" required aria-label="Total pages"><button class="btn" type="submit">Add book</button></form></div>';
 };
 
@@ -1716,7 +1728,9 @@ var A={
  wosrm:function(el){var e=woGet().entries[+el.dataset.ei];e.sets.splice(+el.dataset.si,1);save();render()},
  tdstart:function(){ui.planDay=(new Date().getDay()+6)%7;if(S.live)A.liveresume();else{A.startlive()}},
  tdtask:function(el){var k=today(),t=pGet(k).filter(function(x){return x.id===el.dataset.id})[0];if(t){t.done=true;save();render()}},
- bookcover:function(el){var b=S.books.filter(function(x){return x.id===el.dataset.id})[0];if(!b)return;el.disabled=true;el.textContent='Searching\u2026';coverFill(b,!!b.cover).then(function(f){save();render();if(!f)toast('No cover found for that title.')})},
+ bookcover:function(el){var b=S.books.filter(function(x){return x.id===el.dataset.id})[0];if(!b)return;el.disabled=true;el.textContent='Searching\u2026';coverFill(b,!!b.cover).then(function(f){ui.bookMenu=null;save();render();if(!f)toast('No cover found for that title.')})},
+ bookmenuclose:function(){ui.bookMenu=null;render()},
+ bookkey:function(el,e){if(e&&e.detail===0){ui.bookMenu=el.dataset.book;render()}},
  nfccopy:function(){var u=$('#nfcurl').value;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){ui.nfcMsg='Link copied.';render()},function(){$('#nfcurl').select();ui.nfcMsg='Select and copy the link above.';render()})},
  nfcwrite:async function(){try{ui.nfcMsg='Hold the tag to the back of your phone\u2026';render();var r=new NDEFReader();await r.write({records:[{recordType:'url',data:$('#nfcurl').value}]});ui.nfcMsg='Written \u2713 Tap the tag to test it.'}catch(e){ui.nfcMsg='Could not write: '+(e&&e.name==='NotAllowedError'?'permission or NFC is off.':(e&&e.message)||'try again.')}render()},
  wutog:function(){var e=S.live.entries[ui.liveEi],s=e.sets[curSi(e)];s.wu=!s.wu;if(s.wu)s.pr=false;save();render()},
@@ -2068,6 +2082,15 @@ document.addEventListener('input',function(e){
 });
 var drag=null;
 function rowsOf(row){return [].slice.call(row.parentElement.children).filter(function(c){return c.hasAttribute('data-row')})}
+(function(){var t=null,x0=0,y0=0;
+  function stop(){clearTimeout(t);t=null}
+  function open(id){stop();ui.bookMenu=id;render()}
+  document.addEventListener('pointerdown',function(e){var c=e.target.closest&&e.target.closest('.bcw');if(!c||e.target.closest('.bmenu'))return;x0=e.clientX;y0=e.clientY;stop();t=setTimeout(function(){open(c.dataset.book)},500)});
+  document.addEventListener('pointermove',function(e){if(t&&(Math.abs(e.clientX-x0)>10||Math.abs(e.clientY-y0)>10))stop()});
+  ['pointerup','pointercancel','scroll'].forEach(function(n){document.addEventListener(n,stop,true)});
+  document.addEventListener('keydown',function(e){var c=e.target.classList&&e.target.classList.contains('bcw')&&e.target;if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(c.dataset.book)}});
+  document.addEventListener('contextmenu',function(e){var c=e.target.closest&&e.target.closest('.bcw');if(c){e.preventDefault();open(c.dataset.book)}});
+})();
 document.addEventListener('pointerdown',function(e){
   var g=e.target.closest&&e.target.closest('[data-grip]');if(!g)return;
   var row=g.closest('[data-row]');if(!row)return;
