@@ -302,8 +302,10 @@ main#app{padding-bottom:84px}
 .tlslot:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}
 .tlh{position:absolute;left:0;right:0;height:0;border-top:1px solid var(--line);pointer-events:none}
 .tlh span{position:absolute;top:-8px;left:0;width:46px;font-size:12px;color:var(--muted);background:var(--surface)}
-.bcover{width:56px;height:84px;object-fit:cover;border-radius:6px;flex:none;border:1px solid var(--line);background:var(--surface)}
-.bcover.ph{display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:var(--accent);background:var(--accent-soft)}
+.bgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.bcard{display:flex;flex-direction:column;padding:12px;min-width:0}
+.bcover{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;display:block;border:1px solid var(--line);background:var(--surface)}
+.bcover.ph{display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:800;color:var(--accent);background:var(--accent-soft)}
 .tlc{position:absolute;z-index:1;display:flex;align-items:flex-start;gap:8px;padding:6px 8px;border-radius:10px;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));overflow:hidden;text-align:left;color:var(--text)}
 .tlc input[type=checkbox]{flex:none;margin-top:2px;width:20px;height:20px}
 .tlt{display:flex;flex-direction:column;gap:2px;min-width:0;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer;flex:1}
@@ -1377,9 +1379,12 @@ function coverBackfill(){
 V.books=function(){
   setTimeout(coverBackfill,0);
   return head('Book tracker',S.books.filter(function(b){return b.cur>=b.pages&&b.pages}).length+' finished · '+S.books.filter(function(b){return b.cur<b.pages}).length+' in progress')+
-  (S.books.length?'<div class="grid">'+S.books.map(function(b){var p=b.pages?Math.round(b.cur/b.pages*100):0;
-    return '<div class="panel"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px">'+(b.cover?'<img class="bcover" src="'+esc(b.cover)+'" alt="Cover of '+esc(b.title)+'" loading="lazy">':'<div class="bcover ph" aria-hidden="true">'+esc((b.title||'?').trim().charAt(0).toUpperCase())+'</div>')+'<div style="min-width:0;flex:1"><strong style="overflow-wrap:anywhere">'+esc(b.title)+'</strong><div class="muted" style="overflow-wrap:anywhere">'+esc(b.author||'Unknown author')+'</div></div>'+(p>=100?'<span class="pill">Finished</span>':'')+'</div>'+
-    '<div style="margin:12px 0 6px">'+bar(p)+'</div><div class="form"><input type="number" min="0" max="'+b.pages+'" value="'+b.cur+'" data-chg="bookpg" data-id="'+b.id+'" style="width:90px" aria-label="Current page"><span class="mono muted">/ '+b.pages+' pages · '+p+'%</span></div><div class="row" style="margin-top:10px"><button class="btn ghost sm" data-act="bookcover" data-id="'+b.id+'">'+(b.cover?'Change cover':'Find cover')+'</button>'+delBtn('book',b.id)+'</div></div>'}).join('')+'</div>':'<div class="empty">No books yet.</div>')+
+  (S.books.length?'<div class="bgrid">'+S.books.map(function(b){var p=b.pages?Math.round(b.cur/b.pages*100):0;
+    return '<div class="panel bcard">'+(b.cover?'<img class="bcover" src="'+esc(b.cover)+'" alt="Cover of '+esc(b.title)+'" loading="lazy">':'<div class="bcover ph" aria-hidden="true">'+esc((b.title||'?').trim().charAt(0).toUpperCase())+'</div>')+
+    '<div style="margin:10px 0 8px">'+bar(p)+'</div>'+
+    '<div class="btitle"><strong style="overflow-wrap:anywhere">'+esc(b.title)+'</strong>'+(p>=100?' <span class="pill">Finished</span>':'')+'<div class="muted" style="overflow-wrap:anywhere;font-size:13px">'+esc(b.author||'Unknown author')+'</div></div>'+
+    '<div class="form" style="margin-top:8px;flex-wrap:nowrap"><input type="number" min="0" max="'+b.pages+'" value="'+b.cur+'" data-chg="bookpg" data-id="'+b.id+'" style="width:62px;flex:none" aria-label="Current page"><span class="mono muted" style="font-size:11px;white-space:nowrap">/ '+b.pages+' · '+p+'%</span></div>'+
+    '<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn ghost sm" data-act="bookcover" data-id="'+b.id+'">'+(b.cover?'Change cover':'Find cover')+'</button>'+delBtn('book',b.id)+'</div></div>'}).join('')+'</div>':'<div class="empty">No books yet.</div>')+
   '<div class="panel"><h3>Add a book</h3><form data-form="book" class="form"><input id="bt" type="text" maxlength="100" placeholder="Title" required aria-label="Title"><input id="ba" type="text" maxlength="80" placeholder="Author" aria-label="Author"><input id="bp" type="number" min="1" max="5000" placeholder="Pages" required aria-label="Total pages"><button class="btn" type="submit">Add book</button></form></div>';
 };
 
