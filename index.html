@@ -479,6 +479,11 @@ body.hasnav .restbar{bottom:calc(98px + env(safe-area-inset-bottom,0px))}
 .mset .mtx span{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mgrp{margin-top:6px}
 body.ongym main{padding-bottom:120px}
+.grid.hg2{grid-template-columns:1fr 1fr;gap:10px}
+.hg2 .tile{padding:14px;min-height:128px}
+.hg2 .tile .big{font-size:30px}
+.hg2 .tile .lab{font-size:11px}
+@media (min-width:700px){.grid.hg2{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}}
 </style>
 </head>
 <body>
@@ -717,7 +722,7 @@ function defaults(){
     habits:[{id:uid(),name:'Drink 3L water',days:{}},{id:uid(),name:'Read 20 minutes',days:{}},{id:uid(),name:'Train or walk',days:{}},{id:uid(),name:'In bed before 23:00',days:{}}],
     events:[],projects:[],routines:r,workouts:[],live:null,
     goal:3300,meals:{},books:[],notes:[],
-    focusCfg:{focus:25,short:5,long:15},sessions:{},todayFocus:{},miniMin:5,weights:{},wtarget:0,reviews:{},exlist:EXS.slice(),restSec:90,setGoal:10,homeOrder:[],homeHide:[],navHide:[],barKg:20,plates:[25,20,15,10,5,2.5,1.25],savedMeals:[],exnotes:{},exmus:{},plan:{},planRoll:{},runs:[],planTpl:[],planRep:[],planRepDone:{},runUnit:'km',morn:{start:'07:00',end:'08:30',steps:[{id:uid(),name:'Wake up and drink water',min:5},{id:uid(),name:'Stretch',min:10},{id:uid(),name:'Shower',min:15},{id:uid(),name:'Get dressed',min:10},{id:uid(),name:'Breakfast',min:20},{id:uid(),name:'Pack bag',min:5}]},mlog:{}};
+    focusCfg:{focus:25,short:5,long:15},sessions:{},todayFocus:{},miniMin:5,weights:{},wtarget:0,reviews:{},exlist:EXS.slice(),restSec:90,setGoal:10,homeLayout:'grid',homeOrder:[],homeHide:[],navHide:[],barKg:20,plates:[25,20,15,10,5,2.5,1.25],savedMeals:[],exnotes:{},exmus:{},plan:{},planRoll:{},runs:[],planTpl:[],planRep:[],planRepDone:{},runUnit:'km',morn:{start:'07:00',end:'08:30',steps:[{id:uid(),name:'Wake up and drink water',min:5},{id:uid(),name:'Stretch',min:10},{id:uid(),name:'Shower',min:15},{id:uid(),name:'Get dressed',min:10},{id:uid(),name:'Breakfast',min:20},{id:uid(),name:'Pack bag',min:5}]},mlog:{}};
 }
 var S=defaults();
 function normalise(o){var d=defaults();for(var k in d){if(o[k]===undefined)o[k]=d[k]}for(var i=0;i<7;i++){if(!o.routines[i])o.routines[i]={name:'',ex:[]}}return o}
@@ -827,7 +832,7 @@ var HOME_TILES=[['habits','Habits today'],['morning','Morning routine'],['planne
 function homeOrder(){var o=(S.homeOrder||[]).filter(function(id){return HOME_TILES.some(function(t){return t[0]===id})});HOME_TILES.forEach(function(t){if(o.indexOf(t[0])<0)o.push(t[0])});return o}
 function homeGridHtml(tiles){
   var hide=S.homeHide||[],list=homeOrder().filter(function(id){return hide.indexOf(id)<0});
-  return list.length?'<div class="grid">'+list.map(function(id){return tiles[id]}).join('')+'</div>':'<div class="empty">All tiles are hidden. Use Customise to bring some back.</div>';
+  return list.length?'<div class="grid'+(S.homeLayout==='list'?'':' hg2')+'">'+list.map(function(id){return tiles[id]}).join('')+'</div>':'<div class="empty">All tiles are hidden. Use Customise to bring some back.</div>';
 }
 function homeEditHtml(){
   var name={};HOME_TILES.forEach(function(t){name[t[0]]=t[1]});
@@ -1726,6 +1731,7 @@ V.prefs=function(){
   return head('Settings &amp; data')+
   '<div class="panel"><h3>Appearance</h3><div class="seg" role="group" aria-label="Theme">'+['light','dark','system'].map(function(t){return '<button data-act="theme" data-t="'+t+'" aria-pressed="'+(S.theme===t)+'">'+t[0].toUpperCase()+t.slice(1)+'</button>'}).join('')+'</div>'+
   '<div class="lab2" style="margin:16px 0 8px">Accent colour</div><div class="sw">'+Object.keys(HUES).map(function(k){return '<button data-act="hue" data-h="'+HUES[k]+'" aria-pressed="'+(S.hue===HUES[k])+'" aria-label="'+k+'" title="'+k+'" style="background:hsl('+HUES[k]+' 65% 50%)"></button>'}).join('')+'</div></div>'+
+  '<div class="panel"><h3>Home layout</h3><div class="seg" role="group" aria-label="Home layout">'+[['grid','Grid'],['list','List']].map(function(t){return '<button data-act="homelay" data-l="'+t[0]+'" aria-pressed="'+((S.homeLayout||'grid')===t[0])+'">'+t[1]+'</button>'}).join('')+'</div><p class="hint" style="margin:10px 0 0">Grid shows two tiles per row. List shows one per row.</p></div>'+
   authPanel()+
   installPanel()+nfcPanel()+
   '<div class="panel"><h3>Data</h3><div class="row"><button class="btn" data-act="export">Export JSON</button><button class="btn ghost" data-act="importtoggle">Import JSON</button></div>'+
@@ -1893,6 +1899,7 @@ var A={
  tmode:function(el){setMode(el.dataset.m)},
  tgo:function(){var t=ui.t;if(t.running){t.remaining=(t.end-Date.now())/1000;t.running=false}else{if(t.remaining<=0)t.remaining=S.focusCfg[t.mode]*60;t.end=Date.now()+t.remaining*1000;t.running=true;beep(0)}paintTimer();$('#tgo').textContent=t.running?'Pause':'Start'},
  treset:function(){var t=ui.t;t.running=false;t.remaining=S.focusCfg[t.mode]*60;render()},
+ homelay:function(el){S.homeLayout=el.dataset.l;save();render()},
  theme:function(el){S.theme=el.dataset.t;applyTheme();save();render()},
  hue:function(el){S.hue=+el.dataset.h;applyTheme();save();render()},
  export:function(){
