@@ -14,7 +14,7 @@
 <title>Orbit</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 :root{color-scheme:light;padding-block:env(safe-area-inset-top,0px) env(safe-area-inset-bottom,0px)}
 body{margin:0}
@@ -419,6 +419,66 @@ body.logmode main{padding-bottom:100px}
 .mspark{width:60px;height:20px;flex:none}.mspark polyline{fill:none;stroke:var(--accent);stroke-width:2}
 .lbody{padding:0 14px 14px;display:flex;flex-direction:column;gap:6px}
 .brt{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.brt div{display:flex;flex-direction:column;gap:2px}
+
+/* ===== Orbit "B · Midnight" theme ===== */
+:root{
+  --display:'Space Grotesk',system-ui,sans-serif;--body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;--mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  --bg:#f3f4f9;--surface:#ffffff;--surface2:#e9ebf4;--line:#dfe2ee;--fg:#12141c;--muted:#5d647a;
+  --accent:hsl(var(--ah) 60% 52%);--accent-soft:hsl(var(--ah) 80% 94%);--accent-ink:#ffffff;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0b0d12;--surface:#14171f;--surface2:#1b1f2b;--line:#232734;--fg:#eef0f6;--muted:#8b92a5;
+  --accent:hsl(var(--ah) 100% 77%);--accent-soft:hsl(var(--ah) 50% 26%);--accent-ink:#0b0d12;
+  --good:#4ade80;--warn:#fbbf24;--bad:#f87171}}
+:root[data-theme="dark"]{
+  --bg:#0b0d12;--surface:#14171f;--surface2:#1b1f2b;--line:#232734;--fg:#eef0f6;--muted:#8b92a5;
+  --accent:hsl(var(--ah) 100% 77%);--accent-soft:hsl(var(--ah) 50% 26%);--accent-ink:#0b0d12;
+  --good:#4ade80;--warn:#fbbf24;--bad:#f87171}
+h1,h2,h3{font-family:var(--display);letter-spacing:-.02em;text-transform:none;font-weight:700}
+h2{font-size:30px;text-transform:none}
+h3{font-size:16px;font-weight:600;letter-spacing:-.01em;text-transform:none}
+.brand{font-family:var(--display);font-weight:700;letter-spacing:-.01em;text-transform:none;font-size:20px}
+.clock,.mono{font-family:var(--mono)}
+.railbar{display:none!important}
+.panel{border-radius:20px;padding:18px}
+.tile{border-radius:20px;padding:16px}
+.tile .big{font-weight:700;letter-spacing:-.02em}
+.tile .lab{letter-spacing:.06em}
+.btn{border-radius:14px;padding:11px 18px;font-weight:600}
+.btn.sm{padding:7px 13px;border-radius:12px}
+input,select,textarea{border-radius:12px;padding:10px 12px;background:var(--surface2);border-color:var(--line)}
+.seg{border-radius:14px;padding:3px;background:var(--surface)}
+.seg button{border-radius:11px}
+.chip{background:var(--surface)}
+.lcard{border-radius:20px}
+.minit{border-radius:12px;background:var(--surface)}
+.fab{bottom:calc(98px + env(safe-area-inset-bottom,0px))}
+body.hasnav main{padding-bottom:120px}
+body.hasnav .restbar{bottom:calc(98px + env(safe-area-inset-bottom,0px))}
+.bnav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:45;width:min(calc(100% - 32px),420px);height:64px;background:var(--surface);border:1px solid var(--line);border-radius:22px;display:flex;padding:6px;gap:2px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.bnav[hidden]{display:none}
+.bnav button{flex:1;display:grid;place-items:center;border:0;background:none;border-radius:16px;color:var(--muted);cursor:pointer;padding:0}
+.bnav button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bnav button[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
+.bnav button[aria-current="page"] svg{stroke-width:2.2}
+.gseg{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px}
+.gseg button{flex:1;height:36px;border-radius:10px;border:0;background:none;color:var(--muted);font-size:13px;font-weight:500;cursor:pointer}
+.gseg button[aria-current="page"]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.msearch{width:100%;height:46px;border-radius:14px}
+.k2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500;margin:6px 2px 10px}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mt2{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px;color:var(--fg);cursor:pointer;min-height:104px}
+.mt2 .ico{width:24px;height:24px;color:var(--accent);margin-bottom:auto;padding-bottom:6px}
+.mt2 b{font-family:var(--display);font-size:16px;font-weight:600}
+.mt2 span{font-size:12px;color:var(--muted)}
+.mt2:active,.mset:active{background:var(--surface2)}
+.mset{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px 16px;color:var(--fg);cursor:pointer}
+.mset .ico{width:24px;height:24px;color:var(--accent)}
+.mset .mtx{display:flex;flex-direction:column;min-width:0}
+.mset b{font-family:var(--display);font-weight:600}
+.mset .mtx span{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mgrp{margin-top:6px}
+body.ongym main{padding-bottom:120px}
 </style>
 </head>
 <body>
@@ -429,6 +489,7 @@ body.logmode main{padding-bottom:100px}
 <div class="wrap"><main id="app"></main></div>
 <div id="restbar" class="restbar" hidden></div>
 <nav id="gdock" class="gdock" hidden aria-label="Gym sections"></nav>
+<nav id="bnav" class="bnav" hidden aria-label="Main"></nav>
 <button id="qaBtn" class="fab" data-act="qaopen" aria-label="Quick add" title="Quick add">+</button>
 <div id="qa" class="qa" hidden role="dialog" aria-modal="true" aria-label="Quick add"></div>
 <div id="toast" class="toast" hidden></div>
@@ -773,7 +834,7 @@ function homeEditHtml(){
   var hide=S.homeHide||[],nh=S.navHide||[];
   return '<div class="panel"><h3>Customise home</h3><p class="muted" style="margin:0 0 10px">Drag the handle to reorder tiles, or focus it and press the up and down arrow keys. Untick a tile to hide it.</p>'+
    '<ul class="list">'+homeOrder().map(function(id){return '<li data-row>'+grip('home',name[id])+'<label class="grow row" style="gap:8px"><input type="checkbox" data-chg="homevis" data-id="'+id+'" '+(hide.indexOf(id)<0?'checked':'')+'> '+esc(name[id])+'</label></li>'}).join('')+'</ul>'+
-   '<div class="lab2" style="margin:16px 0 6px">Tabs</div><div class="chips">'+MODS.filter(function(m){return m[0]!=='home'&&m[0]!=='prefs'}).map(function(m){return '<button type="button" class="chip'+(nh.indexOf(m[0])<0?' on':'')+'" data-act="navvis" data-v="'+m[0]+'" aria-pressed="'+(nh.indexOf(m[0])<0)+'">'+m[1]+'</button>'}).join('')+'</div>'+
+   
    '<p class="hint" style="margin:8px 0 0">Hidden tabs are still reachable from their home tile. Home and Settings always stay.</p>'+
    '<div class="row" style="margin-top:14px"><button class="btn" data-act="homeedit">Done</button><button class="btn ghost" data-act="homereset">Reset layout</button></div></div>';
 }
@@ -944,8 +1005,8 @@ var GYMV=['gym','gym-plan','gym-stats','gym-body'];
 function RT(){return [0,1,2,3,4,5,6].map(function(i){return S.routines[i]})}
 function isGym(v){return GYMV.indexOf(v)>=0}
 function gymDock(){
-  var T=[['gym','Train','<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>'],['gym-plan','Plan','<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h4"/>'],['gym-stats','Lifts','<path d="M5 20V10M12 20V4M19 20v-7"/>'],['gym-body','Body','<circle cx="12" cy="5" r="2.5"/><path d="M7 21v-7l-2-5h14l-2 5v7M10 21v-5M14 21v-5"/>']];
-  return '<div class="gdock-in">'+T.map(function(t){return '<button data-act="gnav" data-v="'+t[0]+'"'+(ui.view===t[0]?' aria-current="page"':'')+'><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+t[2]+'</svg><span>'+t[1]+'</span></button>'}).join('')+'</div>';
+  var T=[['gym','Train'],['gym-plan','Plan'],['gym-stats','Lifts'],['gym-body','Body']];
+  return '<div class="gseg" role="tablist" aria-label="Gym sections">'+T.map(function(t){return '<button data-act="gnav" data-v="'+t[0]+'"'+(ui.view===t[0]?' aria-current="page"':'')+'>'+t[1]+'</button>'}).join('')+'</div>';
 }
 function fmtEl(ms){var s=Math.max(0,Math.floor(ms/1000));return pad(Math.floor(s/60))+':'+pad(s%60)}
 function livePill(){
@@ -1673,6 +1734,24 @@ V.prefs=function(){
   '<div class="panel"><h3>Danger zone</h3><p class="muted" style="margin:0 0 10px">Removes every habit, workout, meal, book and note from this dashboard and its saved data.</p><button class="btn '+(ui.confirm==='reset'?'danger':'ghost')+'" data-act="reset">'+(ui.confirm==='reset'?'Yes, erase everything':'Factory reset')+'</button></div>';
 };
 
+
+/* ---------- bottom nav + More ---------- */
+var BN=[['home','Home','<path d="M4 11l8-7 8 7v9H4z"/>'],['planner','Plan','<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'],['gym','Train','<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>'],['habits','Habits','<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>'],['more','More','<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>']];
+function navKey(v){return v==='home'||v==='planner'||v==='habits'||v==='more'?v:(isGym(v)?'gym':'more')}
+function paintNav(g,lm){
+  var n=$('#bnav');if(!n)return;n.hidden=!!g||!!lm;document.body.classList.toggle('hasnav',!g&&!lm);if(n.hidden)return;
+  var k=navKey(ui.view);
+  n.innerHTML=BN.map(function(b){return '<button data-act="nav" data-v="'+b[0]+'" aria-label="'+b[1]+'"'+(k===b[0]?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+b[2]+'</svg></button>'}).join('');
+}
+V.more=function(){
+  var G=[['Health',[['morning','Morning','Routine and timing'],['body','Weight','Trend and target'],['run','Runs','PBs and pace']]],['Organise',[['calendar','Calendar','Events by day'],['projects','Projects','Tasks and goals'],['notes','Notes','Quick capture'],['books','Books','Reading shelf']]],['Tools',[['focus','Focus','Timer'],['review','Weekly review','Look back']]]];
+  return '<div class="head"><div><h2>More</h2></div></div>'+
+  '<input id="mq" type="search" class="msearch" placeholder="Search screens" aria-label="Search screens" autocomplete="off">'+
+  G.map(function(g){return '<section class="mgrp"><div class="k2">'+g[0]+'</div><div class="mgrid">'+g[1].map(function(m){return '<button class="mt2" data-act="nav" data-v="'+m[0]+'" data-q="'+esc((m[1]+' '+m[2]).toLowerCase())+'">'+ic(m[0])+'<b>'+m[1]+'</b><span>'+m[2]+'</span></button>'}).join('')+'</div></section>'}).join('')+
+  '<button class="mset" data-act="nav" data-v="prefs" data-q="settings sync account nfc data theme">'+ic('prefs')+'<span class="mtx"><b>Settings</b><span>'+esc(ui.sync||'Saved on this device')+'</span></span></button>';
+};
+document.addEventListener('input',function(e){var t=e.target;if(t&&t.id==='mq'){var q=t.value.trim().toLowerCase();document.querySelectorAll('.mt2,.mset').forEach(function(b){b.style.display=!q||b.dataset.q.indexOf(q)>=0?'':'none'});document.querySelectorAll('.mgrp').forEach(function(g){g.style.display=[].some.call(g.querySelectorAll('.mt2'),function(b){return b.style.display!=='none'})?'':'none'})}});
+
 /* ---------- render ---------- */
 function renderRail(){
   var nh=S.navHide||[];
@@ -1683,9 +1762,9 @@ function renderRail(){
 function render(){
   var f=V[ui.view]||V.home;
   var y=window.scrollY;
-  var g=gated();$('.top').hidden=g;var gy=!g&&isGym(ui.view),lm=gy&&ui.view==='gym'&&!!S.live&&!!ui.liveMode;document.body.classList.toggle('ongym',gy);document.body.classList.toggle('logmode',lm);var gd=$('#gdock');if(gd){gd.hidden=!gy||lm;if(!gd.hidden)gd.innerHTML=gymDock()}var fb=$('#qaBtn');if(fb)fb.hidden=g||gy;if(g&&ui.qa){ui.qa=null;qaRender()}
+  var g=gated();$('.top').hidden=g;var gy=!g&&isGym(ui.view),lm=gy&&ui.view==='gym'&&!!S.live&&!!ui.liveMode;document.body.classList.toggle('ongym',gy);document.body.classList.toggle('logmode',lm);var gd=$('#gdock');if(gd)gd.hidden=true;paintNav(g,lm);var fb=$('#qaBtn');if(fb)fb.hidden=g||gy;if(g&&ui.qa){ui.qa=null;qaRender()}
   if(g){$('#app').innerHTML=loginPage();return}
-  $('#app').innerHTML=f();
+  $('#app').innerHTML=(gy&&!lm?gymDock():'')+f();
   renderRail();paintRest();
   document.querySelectorAll('select[data-cust]').forEach(function(sel){sel.dispatchEvent(new Event('change',{bubbles:true}))});
   window.scrollTo(0,y);
