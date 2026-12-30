@@ -1076,7 +1076,7 @@ V.gym=function(){
     hero='<div class="hero"><div class="lab2">'+['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][ui.planDay]+'</div><div class="herot">Rest day</div><div class="heros">No exercises planned.</div><div style="margin-top:12px"><button class="btn herobtn" data-act="gnav" data-v="gym-plan">Plan this day</button></div></div>';
   }
   var exrows=rd.ex.length?'<div class="panel"><h3>'+esc(rd.name||'Exercises')+'</h3><ul class="list">'+rd.ex.map(function(e,i){var lp=lastPerf(e.name);return '<li'+(S.live?' data-act="livego" data-ei="'+i+'" style="cursor:pointer"':'')+'><span class="grow"><b>'+esc(e.name)+'</b><div class="hint">'+esc(musText(e.name))+'</div></span><span class="mono" style="text-align:right">'+e.sets+' × '+e.reps+(lp?'<div class="hint">Last '+lp+'</div>':'')+(function(){var g=sugFor(e.name,e.reps);return g&&g.w!=null&&g.w>0&&/^You hit/.test(g.text)?'<div class="nudge">↑ Try '+g.w+' kg</div>':''})()+'</span></li>'}).join('')+'</ul></div>':'';
-  var recent=S.workouts.slice(-3).reverse().map(function(w){var v=0;w.entries.forEach(function(e){e.sets.forEach(function(s){v+=s.w*s.r})});return '<li><span class="grow"><b>'+esc(w.name||'Workout')+'</b><div class="hint mono">'+w.date+(w.mins?' · '+w.mins+' min':'')+'</div></span><span class="mono">'+fmtN(v)+' kg</span></li>'}).join('');
+  var recent=S.workouts.slice(-3).reverse().map(function(w){var v=0;w.entries.forEach(function(e){e.sets.forEach(function(s){v+=s.w*s.r})});return '<li><button class="lrow" style="min-height:48px;padding:4px 0" data-act="woview" data-id="'+w.id+'"><span class="grow"><b>'+esc(w.name||'Workout')+'</b><div class="hint mono">'+w.date+(w.mins?' · '+w.mins+' min':'')+'</div></span><span class="mono">'+fmtN(v)+' kg ›</span></button></li>'}).join('');
   return head('Train',wk+' of '+(planned||0)+' this week')+strip+hero+exrows+
    (recent?'<div class="panel"><h3>Recent sessions</h3><ul class="list">'+recent+'</ul></div>':'')+
    '<div class="panel"><h3>Tools</h3><div class="form"><label class="hint" for="rsec">Rest between sets</label><input id="rsec" type="number" min="10" max="600" step="5" value="'+(S.restSec||90)+'" data-chg="restsec" style="width:80px" aria-label="Rest seconds"><span class="hint">seconds</span></div></div>'+plateCard();
@@ -1142,8 +1142,26 @@ function woEditView(){
   return head('Edit session','Fix a typo or remove a set. Changes save as you type.','<button class="btn" data-act="wodone">Done</button>')+
   '<div class="panel"><div class="form"><input type="text" maxlength="40" value="'+esc(w.name||'')+'" data-chg="won" aria-label="Session name" placeholder="Session name"><input type="date" value="'+esc(w.date)+'" data-chg="wod" aria-label="Session date"></div></div>'+ents;
 }
-V['gym-stats']=function(){
+function woVol(e){var v=0;hardSets(e.sets).forEach(function(q){v+=q.w*q.r});return v}
+function woViewView(){
+  var idx=-1;S.workouts.forEach(function(x,i){if(x.id===ui.viewWo)idx=i});
+  if(idx<0){ui.viewWo=null;return V['gym-stats']()}
+  var w=S.workouts[idx],tv=0,ts=0;w.entries.forEach(function(e){tv+=woVol(e);ts+=hardSets(e.sets).length});
+  var ents=w.entries.map(function(e){
+    var hs=hardSets(e.sets),b=hs.length?bestSet(hs):null,pb=histBest(e.name);
+    return '<div class="panel"><div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="margin:0">'+esc(e.name)+'</h3><span class="hint mono">'+fmtN(woVol(e))+' kg</span></div>'+
+    '<ul class="list" style="margin-top:8px">'+e.sets.map(function(q,si){var wu=q.wu,isb=b&&q===b;
+      return '<li><span class="mono muted" style="width:22px">'+(si+1)+'</span><span class="grow"><b class="mono">'+fmtKg(q.w)+' kg × '+q.r+'</b>'+(wu?' <span class="hint">warm-up</span>':'')+(isb?' <span class="pill">Best</span>':'')+'</span><span class="hint mono">'+(wu||!q.w?'':'e1RM '+fmtKg(e1rm(q.w,q.r)))+'</span></li>'}).join('')+'</ul></div>'}).join('');
+  var older=idx>0?S.workouts[idx-1]:null,newer=idx<S.workouts.length-1?S.workouts[idx+1]:null;
+  return head(esc(w.name||'Workout'),parse(w.date).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),'<button class="btn" data-act="woclose">Back</button>')+
+  '<div class="grid hg2"><div class="tile" style="cursor:default"><span class="lab">Volume</span><span class="big">'+fmtN(tv)+'<span style="font-size:18px"> kg</span></span></div><div class="tile" style="cursor:default"><span class="lab">Working sets</span><span class="big">'+ts+'</span></div>'+
+  '<div class="tile" style="cursor:default"><span class="lab">Exercises</span><span class="big">'+w.entries.length+'</span></div><div class="tile" style="cursor:default"><span class="lab">'+(w.mins?'Duration':'PRs')+'</span><span class="big">'+(w.mins?w.mins+'<span style="font-size:18px"> min</span>':(w.prs||0))+'</span></div></div>'+
+  ents+
+  '<div class="row"><button class="btn ghost sm" data-act="woview" data-id="'+(older?older.id:'')+'"'+(older?'':' disabled')+'>‹ Older</button><button class="btn ghost sm" data-act="woview" data-id="'+(newer?newer.id:'')+'"'+(newer?'':' disabled')+'>Newer ›</button><span style="flex:1"></span><button class="btn ghost sm" data-act="woedit" data-id="'+w.id+'">Edit</button>'+delBtn('workout',w.id)+'</div>';
+}
+ V['gym-stats']=function(){
   if(ui.editWo)return woEditView();
+  if(ui.viewWo)return woViewView();
   if(ui.exDetail)return exDetailView();
   var names=[],seen={};S.workouts.forEach(function(w){w.entries.forEach(function(e){if(e.sets.length&&!seen[e.name]){seen[e.name]=1;names.push(e.name)}})});names.sort();
   var wkStart=iso(mondayOf(new Date())),vol=0;S.workouts.forEach(function(w){if(w.date>=wkStart)w.entries.forEach(function(e){e.sets.forEach(function(s){vol+=s.w*s.r})})});
@@ -1167,10 +1185,11 @@ V['gym-stats']=function(){
     }
     return '<div class="lcard'+(open?' open':'')+'">'+head1+body+'</div>';
   }).join('');
-  var recent=S.workouts.slice(-8).reverse().map(function(w){return '<li><span class="mono muted">'+w.date+'</span><span class="grow">'+esc(w.name||'Workout')+(w.prs?' <span class="pill">'+w.prs+' PR'+(w.prs>1?'s':'')+'</span>':'')+'</span><span class="hint">'+w.entries.reduce(function(a,e){return a+e.sets.length},0)+' sets</span>'+'<button class="btn ghost sm" data-act="woedit" data-id="'+w.id+'">Edit</button>'+delBtn('workout',w.id)+'</li>'}).join('');
+  var rl=S.workouts.slice().reverse();if(!ui.allWo)rl=rl.slice(0,8);
+  var recent=rl.map(function(w){return '<li><button class="lrow" style="min-height:44px;padding:4px 0" data-act="woview" data-id="'+w.id+'"><span class="mono muted">'+w.date+'</span><span class="grow">'+esc(w.name||'Workout')+(w.prs?' <span class="pill">'+w.prs+' PR'+(w.prs>1?'s':'')+'</span>':'')+'</span><span class="hint">'+w.entries.reduce(function(a,e){return a+e.sets.length},0)+' sets ›</span></button></li>'}).join('')+(S.workouts.length>8?'<li><button class="btn ghost sm" data-act="woall">'+(ui.allWo?'Show fewer':'Show all '+S.workouts.length)+'</button></li>':'');
   return head('Lifts','Estimated 1RM uses the Epley formula: weight × (1 + reps ÷ 30).')+livePill()+
   '<div class="grid"><div class="tile" style="cursor:default"><span class="lab">Sessions logged</span><span class="big">'+S.workouts.length+'</span></div><div class="tile" style="cursor:default"><span class="lab">Volume this week</span><span class="big">'+fmtN(vol)+'<span style="font-size:18px"> kg</span></span></div><div class="tile" style="cursor:default"><span class="lab">PRs, last 30 days</span><span class="big">'+prn+'</span></div></div>'+
-  (names.length?'<div class="form"><input id="liftq" type="search" value="'+esc(ui.liftQ||'')+'" placeholder="Search lifts" data-chg="liftq" aria-label="Search lifts" style="flex:1"></div><div class="chips">'+chips+'</div>'+(rows||'<div class="empty">No lifts match.</div>')+'<div class="panel"><h3>Recent sessions</h3><ul class="list">'+recent+'</ul></div>':'<div class="empty">No workouts logged yet. Start a session from Train and your lifts appear here.</div>');
+  (names.length?'<div class="form"><input id="liftq" type="search" value="'+esc(ui.liftQ||'')+'" placeholder="Search lifts" data-chg="liftq" aria-label="Search lifts" style="flex:1"></div><div class="chips">'+chips+'</div>'+(rows||'<div class="empty">No lifts match.</div>')+'<div class="panel"><h3>Session history</h3><ul class="list">'+recent+'</ul></div>':'<div class="empty">No workouts logged yet. Start a session from Train and your lifts appear here.</div>');
 };
 
 V.calories=function(){
@@ -1806,7 +1825,10 @@ var A={
  liveleave:function(){ui.liveMode=false;render();window.scrollTo(0,0)},
  livego:function(el){ui.liveEi=+el.dataset.ei;ui.liveSi=null;ui.liveMode=true;render();window.scrollTo(0,0)},
  setsel:function(el){ui.liveSi=+el.dataset.si;render()},
- woedit:function(el){ui.editWo=el.dataset.id;render();window.scrollTo(0,0)},
+ woview:function(el){if(!el.dataset.id)return;ui.viewWo=el.dataset.id;ui.editWo=null;if(ui.view!=='gym-stats')location.hash='gym-stats';else render();window.scrollTo(0,0)},
+ woclose:function(){ui.viewWo=null;render();window.scrollTo(0,0)},
+ woall:function(){ui.allWo=!ui.allWo;render()},
+ woedit:function(el){ui.viewWo=null;ui.editWo=el.dataset.id;render();window.scrollTo(0,0)},
  wodone:function(){ui.editWo=null;render();window.scrollTo(0,0)},
  woexrm:function(el){var w=woGet();w.entries.splice(+el.dataset.ei,1);if(!w.entries.length){S.workouts=S.workouts.filter(function(x){return x!==w});ui.editWo=null;toast('Session removed.')}save();render()},
  wosadd:function(el){var e=woGet().entries[+el.dataset.ei],l=e.sets[e.sets.length-1]||{w:0,r:8};e.sets.push({w:l.w,r:l.r});save();render()},
@@ -2206,7 +2228,7 @@ document.addEventListener('keydown',function(e){
   if(j<0||j>=rows.length)return;var kind=g.dataset.grip;reorder(kind,i,j);
   var gs=document.querySelectorAll('[data-grip="'+kind+'"]');if(gs[j])gs[j].focus();
 });
-function setView(v){var rb=$('#railbar');if(rb)rb.classList.remove('hide');if(!V[v])v='home';if(v!=='gym-stats'){ui.exDetail=null;ui.editWo=null}if(v==='gym-plan'&&false)ui.liveMode=false;ui.view=v;ui.confirm=null;render();window.scrollTo(0,0);if(v==='planner')pFocusNow()}
+function setView(v){var rb=$('#railbar');if(rb)rb.classList.remove('hide');if(!V[v])v='home';if(v!=='gym-stats'){ui.exDetail=null;ui.editWo=null;ui.viewWo=null}if(v==='gym-plan'&&false)ui.liveMode=false;ui.view=v;ui.confirm=null;render();window.scrollTo(0,0);if(v==='planner')pFocusNow()}
 window.addEventListener('hashchange',function(){var h=location.hash.replace('#','');if(h.indexOf('tap/')===0){ui.pendingTap=h.slice(4);if(!gated()){var c=ui.pendingTap;ui.pendingTap=null;tapRun(c)}return}setView(h||'home')});
 
 /* ---------- boot ---------- */
