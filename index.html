@@ -727,7 +727,7 @@ function defaults(){
     habits:[{id:uid(),name:'Drink 3L water',days:{}},{id:uid(),name:'Read 20 minutes',days:{}},{id:uid(),name:'Train or walk',days:{}},{id:uid(),name:'In bed before 23:00',days:{}}],
     events:[],projects:[],routines:r,workouts:[],live:null,
     goal:3300,meals:{},books:[],notes:[],
-    focusCfg:{focus:25,short:5,long:15},sessions:{},todayFocus:{},miniMin:5,weights:{},wtarget:0,reviews:{},exlist:EXS.slice(),restSec:90,setGoal:10,homeLayout:'grid',homeOrder:[],homeHide:[],navHide:[],barKg:20,plates:[25,20,15,10,5,2.5,1.25],savedMeals:[],exnotes:{},exmus:{},plan:{},planRoll:{},runs:[],planTpl:[],planRep:[],planRepDone:{},runUnit:'km',morn:{start:'07:00',end:'08:30',steps:[{id:uid(),name:'Wake up and drink water',min:5},{id:uid(),name:'Stretch',min:10},{id:uid(),name:'Shower',min:15},{id:uid(),name:'Get dressed',min:10},{id:uid(),name:'Breakfast',min:20},{id:uid(),name:'Pack bag',min:5}]},mlog:{}};
+    focusCfg:{focus:25,short:5,long:15},sessions:{},todayFocus:{},miniMin:5,weights:{},wtarget:0,reviews:{},exlist:EXS.slice(),restSec:90,setGoal:10,homeLayout:'grid',navItems:['home','planner','gym','habits'],homeOrder:[],homeHide:[],navHide:[],barKg:20,plates:[25,20,15,10,5,2.5,1.25],savedMeals:[],exnotes:{},exmus:{},plan:{},planRoll:{},runs:[],planTpl:[],planRep:[],planRepDone:{},runUnit:'km',morn:{start:'07:00',end:'08:30',steps:[{id:uid(),name:'Wake up and drink water',min:5},{id:uid(),name:'Stretch',min:10},{id:uid(),name:'Shower',min:15},{id:uid(),name:'Get dressed',min:10},{id:uid(),name:'Breakfast',min:20},{id:uid(),name:'Pack bag',min:5}]},mlog:{}};
 }
 var S=defaults();
 function normalise(o){var d=defaults();for(var k in d){if(o[k]===undefined)o[k]=d[k]}for(var i=0;i<7;i++){if(!o.routines[i])o.routines[i]={name:'',ex:[]}}return o}
@@ -1775,6 +1775,7 @@ V.prefs=function(){
   '<div class="panel"><h3>Appearance</h3><div class="seg" role="group" aria-label="Theme">'+['light','dark','system'].map(function(t){return '<button data-act="theme" data-t="'+t+'" aria-pressed="'+(S.theme===t)+'">'+t[0].toUpperCase()+t.slice(1)+'</button>'}).join('')+'</div>'+
   '<div class="lab2" style="margin:16px 0 8px">Accent colour</div><div class="sw">'+Object.keys(HUES).map(function(k){return '<button data-act="hue" data-h="'+HUES[k]+'" aria-pressed="'+(S.hue===HUES[k])+'" aria-label="'+k+'" title="'+k+'" style="background:hsl('+HUES[k]+' 65% 50%)"></button>'}).join('')+'</div></div>'+
   '<div class="panel"><h3>Home layout</h3><div class="seg" role="group" aria-label="Home layout">'+[['grid','Grid'],['list','List']].map(function(t){return '<button data-act="homelay" data-l="'+t[0]+'" aria-pressed="'+((S.homeLayout||'grid')===t[0])+'">'+t[1]+'</button>'}).join('')+'</div><p class="hint" style="margin:10px 0 0">Grid shows two tiles per row. List shows one per row.</p></div>'+
+  navPanel()+
   authPanel()+
   installPanel()+nfcPanel()+
   '<div class="panel"><h3>Data</h3><div class="row"><button class="btn" data-act="export">Export JSON</button><button class="btn ghost" data-act="importtoggle">Import JSON</button></div>'+
@@ -1785,12 +1786,22 @@ V.prefs=function(){
 
 
 /* ---------- bottom nav + More ---------- */
-var BN=[['home','Home','<path d="M4 11l8-7 8 7v9H4z"/>'],['planner','Plan','<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'],['gym','Train','<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>'],['habits','Habits','<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>'],['more','More','<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>']];
-function navKey(v){return v==='home'||v==='planner'||v==='habits'||v==='more'?v:(isGym(v)?'gym':'more')}
+var NAVALL=[['home','Home'],['planner','Plan'],['gym','Train'],['habits','Habits'],['morning','Morning'],['body','Weight'],['run','Runs'],['calendar','Calendar'],['projects','Projects'],['notes','Notes'],['books','Books'],['focus','Focus'],['review','Review']];
+var NAV_DEF=['home','planner','gym','habits'];
+function navName(id){return NAVALL.filter(function(x){return x[0]===id})[0][1]}
+function navItems(){var o=(S.navItems||[]).filter(function(id,i,a){return NAVALL.some(function(x){return x[0]===id})&&a.indexOf(id)===i}).slice(0,4);return o.length?o:NAV_DEF.slice()}
+function navKey(v){var it=navItems(),k=isGym(v)?'gym':v;return it.indexOf(k)>-1?k:'more'}
 function paintNav(g,lm){
   var n=$('#bnav');if(!n)return;n.hidden=!!g||!!lm;document.body.classList.toggle('hasnav',!g&&!lm);if(n.hidden)return;
   var k=navKey(ui.view);
-  n.innerHTML=BN.map(function(b){return '<button data-act="nav" data-v="'+b[0]+'" aria-label="'+b[1]+'"'+(k===b[0]?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+b[2]+'</svg></button>'}).join('');
+  n.innerHTML=navItems().concat(['more']).map(function(id){var nm=id==='more'?'More':navName(id);
+    return '<button data-act="nav" data-v="'+id+'" aria-label="'+nm+'"'+(k===id?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+(id==='more'?'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>':ICONS[id]||'')+'</svg></button>'}).join('');
+}
+function navPanel(){
+  var it=navItems();
+  return '<div class="panel"><h3>Bottom bar</h3><p class="hint" style="margin:0 0 10px">Pick up to 4 shortcuts. More is always last.</p><ul class="list">'+it.map(function(id,i){return '<li><span class="grow">'+navName(id)+'</span><button class="btn sm ghost" data-act="navmv" data-id="'+id+'" data-d="-1" aria-label="Move '+navName(id)+' left"'+(i===0?' disabled':'')+'>↑</button><button class="btn sm ghost" data-act="navmv" data-id="'+id+'" data-d="1" aria-label="Move '+navName(id)+' right"'+(i===it.length-1?' disabled':'')+'>↓</button><button class="btn sm ghost" data-act="navrm" data-id="'+id+'"'+(it.length<2?' disabled':'')+'>Remove</button></li>'}).join('')+'</ul>'+
+  '<div class="chips" style="margin-top:10px">'+NAVALL.filter(function(x){return it.indexOf(x[0])<0}).map(function(x){return '<button class="chip" data-act="navadd" data-id="'+x[0]+'"'+(it.length>=4?' disabled':'')+'>+ '+x[1]+'</button>'}).join('')+'</div>'+
+  '<div style="margin-top:10px"><button class="btn sm ghost" data-act="navreset">Reset bar</button></div></div>';
 }
 V.more=function(){
   var G=[['Health',[['morning','Morning','Routine and timing'],['body','Weight','Trend and target'],['run','Runs','PBs and pace']]],['Organise',[['calendar','Calendar','Events by day'],['projects','Projects','Tasks and goals'],['notes','Notes','Quick capture'],['books','Books','Reading shelf']]],['Tools',[['focus','Focus','Timer'],['review','Weekly review','Look back']]]];
@@ -1864,6 +1875,10 @@ var A={
  bookto:function(el){var b=S.books.filter(function(x){return x.id===el.dataset.id})[0];if(!b)return;b.st=el.dataset.st;save();render();toast(el.dataset.st==='queue'?'Added to your queue.':'Moved to wishlist.')},
  bookq:function(el){var L=bkList('queue'),i=L.map(function(x){return x.id}).indexOf(el.dataset.id),j=i+(+el.dataset.d);if(i<0||j<0||j>=L.length)return;var a=S.books.indexOf(L[i]),c=S.books.indexOf(L[j]);var t=S.books[a];S.books[a]=S.books[c];S.books[c]=t;save();render()},
  bookstart:function(el){var b=S.books.filter(function(x){return x.id===el.dataset.id})[0];if(!b)return;if(!b.pages){var p=Math.round(num(window.prompt('How many pages is "'+b.title+'"?','')));if(!(p>=1))return;b.pages=Math.min(5000,p)}delete b.st;b.cur=b.cur||0;ui.bookTab='read';save();render();toast('Started. Happy reading.')},
+ navadd:function(el){var it=navItems();if(it.length>=4)return;it.push(el.dataset.id);S.navItems=it;save();render()},
+ navrm:function(el){var it=navItems().filter(function(x){return x!==el.dataset.id});if(!it.length)return;S.navItems=it;save();render()},
+ navmv:function(el){var it=navItems(),i=it.indexOf(el.dataset.id),j=i+(+el.dataset.d);if(i<0||j<0||j>=it.length)return;mv(it,i,j);S.navItems=it;save();render()},
+ navreset:function(){S.navItems=NAV_DEF.slice();save();render();toast('Bar reset.')},
  bookmenuclose:function(){ui.bookMenu=null;render()},
  bookkey:function(el,e){if(e&&e.detail===0){ui.bookMenu=el.dataset.book;render()}},
  nfccopy:function(){var u=$('#nfcurl').value;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){ui.nfcMsg='Link copied.';render()},function(){$('#nfcurl').select();ui.nfcMsg='Select and copy the link above.';render()})},
