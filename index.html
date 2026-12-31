@@ -1489,23 +1489,24 @@ function bkRows(st){
 }
 V.books=function(){
   var tab=ui.bookTab||'read';
-  var nr=bkList('read'),nq=bkList('queue').length,nw=bkList('wish').length;
-  var tabs='<div class="seg" role="tablist" aria-label="Book lists" style="margin-bottom:12px">'+[['read','Reading '+nr.length],['queue','Up next '+nq],['wish','Wishlist '+nw]].map(function(t){return '<button role="tab" data-act="booktab" data-t="'+t[0]+'" aria-pressed="'+(tab===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>';
+  var nr=bkList('read'),isFin=function(b){return b.pages&&b.cur>=b.pages},rd=nr.filter(function(b){return !isFin(b)}),dn=nr.filter(isFin),nq=bkList('queue').length,nw=bkList('wish').length;
+  var tabs='<div class="seg" role="tablist" aria-label="Book lists" style="margin-bottom:12px">'+[['read','Reading '+rd.length],['queue','Up next '+nq],['wish','Wishlist '+nw],['done','Finished '+dn.length]].map(function(t){return '<button role="tab" data-act="booktab" data-t="'+t[0]+'" aria-pressed="'+(tab===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>';
+  var hd=head('Book tracker',dn.length+' finished · '+rd.length+' in progress');
   var addForm='<div class="panel"><h3>'+(tab==='read'?'Add a book':tab==='queue'?'Add to queue':'Add to wishlist')+'</h3><form data-form="book" class="form"><input id="bt" type="text" maxlength="100" placeholder="Title" required aria-label="Title"><input id="ba" type="text" maxlength="80" placeholder="Author" aria-label="Author"><input id="bp" type="number" min="1" max="5000" placeholder="Pages'+(tab==='read'?'':' (optional)')+'"'+(tab==='read'?' required':'')+' aria-label="Total pages"><button class="btn" type="submit">Add book</button></form></div>';
-  if(tab!=='read'){setTimeout(coverBackfill,0);return head('Book tracker',nr.filter(function(b){return b.cur>=b.pages&&b.pages}).length+' finished · '+nr.filter(function(b){return b.cur<b.pages||!b.pages}).length+' in progress')+tabs+bkRows(tab)+addForm}
-  var bk=S.books;S.books=nr;var html;try{html=readingBody()}finally{S.books=bk}
-  return html.replace('<!--TABS-->',tabs).replace('<!--ADD-->',addForm);
+  if(tab==='queue'||tab==='wish'){setTimeout(coverBackfill,0);return hd+tabs+bkRows(tab)+addForm}
+  var bk=S.books;S.books=tab==='done'?dn:rd;var html;try{html=readingBody()}finally{S.books=bk}
+  return html.replace('<!--HEAD-->',hd).replace('<!--TABS-->',tabs).replace('<!--ADD-->',tab==='done'?'':addForm);
 };
 function readingBody(){
   setTimeout(coverBackfill,0);
-  return head('Book tracker',S.books.filter(function(b){return b.cur>=b.pages&&b.pages}).length+' finished · '+S.books.filter(function(b){return b.cur<b.pages}).length+' in progress')+'<!--TABS-->'+
+  return '<!--HEAD--><!--TABS-->'+
   (S.books.length?'<div class="bgrid">'+S.books.map(function(b){var p=b.pages?Math.round(b.cur/b.pages*100):0;
     var cv=(b.cover?'<img class="bcover" src="'+esc(b.cover)+'" alt="" loading="lazy" draggable="false">':'<div class="bcover ph" aria-hidden="true">'+esc((b.title||'?').trim().charAt(0).toUpperCase())+'</div>');
     var menu=ui.bookMenu===b.id?'<div class="bmenu"><button class="btn sm" data-act="bookcover" data-id="'+b.id+'">'+(b.cover?'Change cover':'Find cover')+'</button><button class="btn sm ghost" data-act="bookto" data-id="'+b.id+'" data-st="queue">Move to queue</button>'+delBtn('book',b.id)+'<button class="btn sm ghost" data-act="bookmenuclose">Done</button></div>':'';
     return '<div class="bcard"><div class="bcw" data-book="'+b.id+'" role="button" tabindex="0" aria-label="'+esc(b.title)+' — hold or press Enter for options" data-act="bookkey">'+cv+menu+'</div>'+
     '<div class="bbar">'+bar(p)+'</div>'+
     '<div class="btitle"><strong>'+esc(b.title)+'</strong>'+(p>=100?' <span class="pill">Done</span>':'')+'<div class="muted bauth">'+esc(b.author||'Unknown author')+'</div></div>'+
-    '<div class="bpg"><input type="number" min="0" max="'+b.pages+'" value="'+b.cur+'" data-chg="bookpg" data-id="'+b.id+'" aria-label="Current page of '+esc(b.title)+'"><span class="mono muted">/ '+b.pages+' · '+p+'%</span></div></div>'}).join('')+'</div>':'<div class="empty">No books yet.</div>')+
+    '<div class="bpg"><input type="number" min="0" max="'+b.pages+'" value="'+b.cur+'" data-chg="bookpg" data-id="'+b.id+'" aria-label="Current page of '+esc(b.title)+'"><span class="mono muted">/ '+b.pages+' · '+p+'%</span></div></div>'}).join('')+'</div>':'<div class="empty">'+(ui.bookTab==='done'?'No finished books yet. They land here when you reach the last page.':'Nothing in progress. Start a book from Up next or add one below.')+'</div>')+
   '<!--ADD-->';
 }
 
@@ -1872,7 +1873,7 @@ var A={
  tdtask:function(el){var k=today(),t=pGet(k).filter(function(x){return x.id===el.dataset.id})[0];if(t){t.done=true;save();render()}},
  bookcover:function(el){var b=S.books.filter(function(x){return x.id===el.dataset.id})[0];if(!b)return;el.disabled=true;el.textContent='Searching\u2026';coverFill(b,!!b.cover).then(function(f){ui.bookMenu=null;save();render();if(!f)toast('No cover found for that title.')})},
  booktab:function(el){ui.bookTab=el.dataset.t;ui.bookMenu=null;render()},
- bookto:function(el){var b=S.books.filter(function(x){return x.id===el.dataset.id})[0];if(!b)return;b.st=el.dataset.st;ui.bookMenu=null;save();render();toast(el.dataset.st==='queue'?'Added to your queue.':'Moved to wishlist.')},
+ bookto:function(el){var b=S.books.filter(function(x){return x.id===el.dataset.id})[0];if(!b)return;b.st=el.dataset.st;if(b.pages&&b.cur>=b.pages)b.cur=0;ui.bookMenu=null;save();render();toast(el.dataset.st==='queue'?'Added to your queue.':'Moved to wishlist.')},
  bookq:function(el){var L=bkList('queue'),i=L.map(function(x){return x.id}).indexOf(el.dataset.id),j=i+(+el.dataset.d);if(i<0||j<0||j>=L.length)return;var a=S.books.indexOf(L[i]),c=S.books.indexOf(L[j]);var t=S.books[a];S.books[a]=S.books[c];S.books[c]=t;save();render()},
  bookstart:function(el){var b=S.books.filter(function(x){return x.id===el.dataset.id})[0];if(!b)return;if(!b.pages){var p=Math.round(num(window.prompt('How many pages is "'+b.title+'"?','')));if(!(p>=1))return;b.pages=Math.min(5000,p)}delete b.st;b.cur=b.cur||0;ui.bookTab='read';save();render();toast('Started. Happy reading.')},
  navadd:function(el){var it=navItems();if(it.length>=4)return;it.push(el.dataset.id);S.navItems=it;save();render()},
