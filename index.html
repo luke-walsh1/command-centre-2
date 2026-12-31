@@ -1501,7 +1501,7 @@ function readingBody(){
   return head('Book tracker',S.books.filter(function(b){return b.cur>=b.pages&&b.pages}).length+' finished · '+S.books.filter(function(b){return b.cur<b.pages}).length+' in progress')+'<!--TABS-->'+
   (S.books.length?'<div class="bgrid">'+S.books.map(function(b){var p=b.pages?Math.round(b.cur/b.pages*100):0;
     var cv=(b.cover?'<img class="bcover" src="'+esc(b.cover)+'" alt="" loading="lazy" draggable="false">':'<div class="bcover ph" aria-hidden="true">'+esc((b.title||'?').trim().charAt(0).toUpperCase())+'</div>');
-    var menu=ui.bookMenu===b.id?'<div class="bmenu"><button class="btn sm" data-act="bookcover" data-id="'+b.id+'">'+(b.cover?'Change cover':'Find cover')+'</button>'+delBtn('book',b.id)+'<button class="btn sm ghost" data-act="bookmenuclose">Done</button></div>':'';
+    var menu=ui.bookMenu===b.id?'<div class="bmenu"><button class="btn sm" data-act="bookcover" data-id="'+b.id+'">'+(b.cover?'Change cover':'Find cover')+'</button><button class="btn sm ghost" data-act="bookto" data-id="'+b.id+'" data-st="queue">Move to queue</button>'+delBtn('book',b.id)+'<button class="btn sm ghost" data-act="bookmenuclose">Done</button></div>':'';
     return '<div class="bcard"><div class="bcw" data-book="'+b.id+'" role="button" tabindex="0" aria-label="'+esc(b.title)+' — hold or press Enter for options" data-act="bookkey">'+cv+menu+'</div>'+
     '<div class="bbar">'+bar(p)+'</div>'+
     '<div class="btitle"><strong>'+esc(b.title)+'</strong>'+(p>=100?' <span class="pill">Done</span>':'')+'<div class="muted bauth">'+esc(b.author||'Unknown author')+'</div></div>'+
@@ -1872,7 +1872,7 @@ var A={
  tdtask:function(el){var k=today(),t=pGet(k).filter(function(x){return x.id===el.dataset.id})[0];if(t){t.done=true;save();render()}},
  bookcover:function(el){var b=S.books.filter(function(x){return x.id===el.dataset.id})[0];if(!b)return;el.disabled=true;el.textContent='Searching\u2026';coverFill(b,!!b.cover).then(function(f){ui.bookMenu=null;save();render();if(!f)toast('No cover found for that title.')})},
  booktab:function(el){ui.bookTab=el.dataset.t;ui.bookMenu=null;render()},
- bookto:function(el){var b=S.books.filter(function(x){return x.id===el.dataset.id})[0];if(!b)return;b.st=el.dataset.st;save();render();toast(el.dataset.st==='queue'?'Added to your queue.':'Moved to wishlist.')},
+ bookto:function(el){var b=S.books.filter(function(x){return x.id===el.dataset.id})[0];if(!b)return;b.st=el.dataset.st;ui.bookMenu=null;save();render();toast(el.dataset.st==='queue'?'Added to your queue.':'Moved to wishlist.')},
  bookq:function(el){var L=bkList('queue'),i=L.map(function(x){return x.id}).indexOf(el.dataset.id),j=i+(+el.dataset.d);if(i<0||j<0||j>=L.length)return;var a=S.books.indexOf(L[i]),c=S.books.indexOf(L[j]);var t=S.books[a];S.books[a]=S.books[c];S.books[c]=t;save();render()},
  bookstart:function(el){var b=S.books.filter(function(x){return x.id===el.dataset.id})[0];if(!b)return;if(!b.pages){var p=Math.round(num(window.prompt('How many pages is "'+b.title+'"?','')));if(!(p>=1))return;b.pages=Math.min(5000,p)}delete b.st;b.cur=b.cur||0;ui.bookTab='read';save();render();toast('Started. Happy reading.')},
  navadd:function(el){var it=navItems();if(it.length>=4)return;it.push(el.dataset.id);S.navItems=it;save();render()},
