@@ -484,6 +484,11 @@ body.ongym main{padding-bottom:120px}
 .hg2 .tile .big{font-size:30px}
 .hg2 .tile .lab{font-size:11px}
 @media (min-width:700px){.grid.hg2{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}}
+.bq li{align-items:flex-start;gap:12px}
+.bqc{width:52px;height:76px;border-radius:8px;object-fit:cover;flex:none;background:var(--surface2)}
+.bqc.ph{display:grid;place-items:center;font-family:var(--display);font-size:22px;color:var(--muted)}
+.bqn{width:18px;padding-top:2px}
+.bqa{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -910,7 +915,7 @@ V.home=function(){
   var avg=S.projects.length?Math.round(S.projects.reduce(function(a,p){return a+projPct(p)},0)/S.projects.length):0;
   var rt=S.routines[(n.getDay()+6)%7];
   var ws=mondayOf(n),wk=S.workouts.filter(function(w){return w.date>=iso(ws)}).length;
-  var reading=S.books.filter(function(b){return b.cur<b.pages}).length;
+  var reading=S.books.filter(function(b){return bkSt(b)==='read'&&(b.cur<b.pages||!b.pages)}).length,upn=S.books.filter(function(b){return b.st==='queue'}).length;
   var ses=S.sessions[td]||0;
   var tile=function(v,ico,lab,big,sub,extra){return '<button class="tile" data-act="nav" data-v="'+v+'"><span class="lab">'+ic(ico)+lab+'</span><span class="big">'+big+'</span><span class="sub">'+sub+'</span>'+(extra||'')+'</button>'};
   var tiles={
@@ -930,7 +935,7 @@ V.home=function(){
      return tile('body','body','Weight',l?fmtKg(l.v)+'<span style="font-size:18px"> kg</span>':'None',l?(df==null?'Logged '+parse(l.d).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):(df>0?'+':'')+fmtKg(df)+' kg vs last week'):'Log your first weigh-in')})(),
    run:(function(){var ws=mondayOf(new Date()),km=rWeekKm(ws),last=rSorted().slice(-1)[0],n=S.runs.filter(function(r){return r.date>=iso(ws)&&r.date<=iso(addDays(ws,6))}).length;
      return tile('run','run','Running',rKm(km)+'<span style="font-size:18px"> '+rU()+'</span>',last?(n?n+' run'+(n===1?'':'s')+' this week':'Last run '+parse(last.date).toLocaleDateString('en-GB',{day:'numeric',month:'short'})):'Log your first run')})(),
-   books:tile('books','books','Reading',reading,reading?'book'+(reading===1?'':'s')+' in progress':'Add a book'),
+   books:tile('books','books','Reading',reading,(reading?'book'+(reading===1?'':'s')+' in progress':'Add a book')+(upn?' · '+upn+' up next':'')),
    notes:tile('notes','notes','Notes',S.notes.length,S.notes.filter(function(x){return x.pin}).length+' pinned')
   };
   var dow=n.getDay(),revOff=dow===0?0:dow===1?-1:null,revKey=revOff==null?null:iso(addDays(mondayOf(n),revOff*7));
@@ -1472,9 +1477,28 @@ function coverBackfill(){
   S.books.filter(function(b){return !b.cover&&!b.cvNone&&!ui.cvTry[b.id]}).forEach(function(b){
     ui.cvTry[b.id]=1;coverFill(b).then(function(){save();if(ui.view==='books')render()})});
 }
+function bkSt(b){return b.st||'read'}
+function bkList(st){return S.books.filter(function(b){return bkSt(b)===st})}
+function bkRows(st){
+  var L=bkList(st);
+  if(!L.length)return '<div class="empty">'+(st==='queue'?'Nothing queued. Move a book here from your wishlist, or add one below.':'Your wishlist is empty. Add books you want to read someday.')+'</div>';
+  return '<ul class="list bq">'+L.map(function(b,i){
+    var cv=b.cover?'<img class="bqc" src="'+esc(b.cover)+'" alt="" loading="lazy" draggable="false">':'<div class="bqc ph" aria-hidden="true">'+esc((b.title||'?').trim().charAt(0).toUpperCase())+'</div>';
+    return '<li>'+(st==='queue'?'<span class="mono muted bqn">'+(i+1)+'</span>':'')+cv+'<span class="grow"><b>'+esc(b.title)+'</b><div class="muted bauth">'+esc(b.author||'Unknown author')+(b.pages?' · '+b.pages+' pages':'')+'</div>'+
+      '<div class="bqa">'+(st==='queue'?'<button class="btn sm" data-act="bookstart" data-id="'+b.id+'">Start reading</button><button class="btn sm ghost" data-act="bookq" data-id="'+b.id+'" data-d="-1" aria-label="Move up"'+(i===0?' disabled':'')+'>↑</button><button class="btn sm ghost" data-act="bookq" data-id="'+b.id+'" data-d="1" aria-label="Move down"'+(i===L.length-1?' disabled':'')+'>↓</button><button class="btn sm ghost" data-act="bookto" data-id="'+b.id+'" data-st="wish">Wishlist</button>':'<button class="btn sm" data-act="bookto" data-id="'+b.id+'" data-st="queue">Add to queue</button><button class="btn sm ghost" data-act="bookstart" data-id="'+b.id+'">Start now</button>')+delBtn('book',b.id)+'</div></span></li>'}).join('')+'</ul>';
+}
 V.books=function(){
+  var tab=ui.bookTab||'read';
+  var nr=bkList('read'),nq=bkList('queue').length,nw=bkList('wish').length;
+  var tabs='<div class="seg" role="tablist" aria-label="Book lists" style="margin-bottom:12px">'+[['read','Reading '+nr.length],['queue','Up next '+nq],['wish','Wishlist '+nw]].map(function(t){return '<button role="tab" data-act="booktab" data-t="'+t[0]+'" aria-pressed="'+(tab===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>';
+  var addForm='<div class="panel"><h3>'+(tab==='read'?'Add a book':tab==='queue'?'Add to queue':'Add to wishlist')+'</h3><form data-form="book" class="form"><input id="bt" type="text" maxlength="100" placeholder="Title" required aria-label="Title"><input id="ba" type="text" maxlength="80" placeholder="Author" aria-label="Author"><input id="bp" type="number" min="1" max="5000" placeholder="Pages'+(tab==='read'?'':' (optional)')+'"'+(tab==='read'?' required':'')+' aria-label="Total pages"><button class="btn" type="submit">Add book</button></form></div>';
+  if(tab!=='read'){setTimeout(coverBackfill,0);return head('Book tracker',nr.filter(function(b){return b.cur>=b.pages&&b.pages}).length+' finished · '+nr.filter(function(b){return b.cur<b.pages||!b.pages}).length+' in progress')+tabs+bkRows(tab)+addForm}
+  var bk=S.books;S.books=nr;var html;try{html=readingBody()}finally{S.books=bk}
+  return html.replace('<!--TABS-->',tabs).replace('<!--ADD-->',addForm);
+};
+function readingBody(){
   setTimeout(coverBackfill,0);
-  return head('Book tracker',S.books.filter(function(b){return b.cur>=b.pages&&b.pages}).length+' finished · '+S.books.filter(function(b){return b.cur<b.pages}).length+' in progress')+
+  return head('Book tracker',S.books.filter(function(b){return b.cur>=b.pages&&b.pages}).length+' finished · '+S.books.filter(function(b){return b.cur<b.pages}).length+' in progress')+'<!--TABS-->'+
   (S.books.length?'<div class="bgrid">'+S.books.map(function(b){var p=b.pages?Math.round(b.cur/b.pages*100):0;
     var cv=(b.cover?'<img class="bcover" src="'+esc(b.cover)+'" alt="" loading="lazy" draggable="false">':'<div class="bcover ph" aria-hidden="true">'+esc((b.title||'?').trim().charAt(0).toUpperCase())+'</div>');
     var menu=ui.bookMenu===b.id?'<div class="bmenu"><button class="btn sm" data-act="bookcover" data-id="'+b.id+'">'+(b.cover?'Change cover':'Find cover')+'</button>'+delBtn('book',b.id)+'<button class="btn sm ghost" data-act="bookmenuclose">Done</button></div>':'';
@@ -1482,8 +1506,8 @@ V.books=function(){
     '<div class="bbar">'+bar(p)+'</div>'+
     '<div class="btitle"><strong>'+esc(b.title)+'</strong>'+(p>=100?' <span class="pill">Done</span>':'')+'<div class="muted bauth">'+esc(b.author||'Unknown author')+'</div></div>'+
     '<div class="bpg"><input type="number" min="0" max="'+b.pages+'" value="'+b.cur+'" data-chg="bookpg" data-id="'+b.id+'" aria-label="Current page of '+esc(b.title)+'"><span class="mono muted">/ '+b.pages+' · '+p+'%</span></div></div>'}).join('')+'</div>':'<div class="empty">No books yet.</div>')+
-  '<div class="panel"><h3>Add a book</h3><form data-form="book" class="form"><input id="bt" type="text" maxlength="100" placeholder="Title" required aria-label="Title"><input id="ba" type="text" maxlength="80" placeholder="Author" aria-label="Author"><input id="bp" type="number" min="1" max="5000" placeholder="Pages" required aria-label="Total pages"><button class="btn" type="submit">Add book</button></form></div>';
-};
+  '<!--ADD-->';
+}
 
 V.notes=function(){
   var q=ui.noteQ.toLowerCase();
@@ -1836,6 +1860,10 @@ var A={
  tdstart:function(){ui.planDay=(new Date().getDay()+6)%7;if(S.live)A.liveresume();else{A.startlive()}},
  tdtask:function(el){var k=today(),t=pGet(k).filter(function(x){return x.id===el.dataset.id})[0];if(t){t.done=true;save();render()}},
  bookcover:function(el){var b=S.books.filter(function(x){return x.id===el.dataset.id})[0];if(!b)return;el.disabled=true;el.textContent='Searching\u2026';coverFill(b,!!b.cover).then(function(f){ui.bookMenu=null;save();render();if(!f)toast('No cover found for that title.')})},
+ booktab:function(el){ui.bookTab=el.dataset.t;ui.bookMenu=null;render()},
+ bookto:function(el){var b=S.books.filter(function(x){return x.id===el.dataset.id})[0];if(!b)return;b.st=el.dataset.st;save();render();toast(el.dataset.st==='queue'?'Added to your queue.':'Moved to wishlist.')},
+ bookq:function(el){var L=bkList('queue'),i=L.map(function(x){return x.id}).indexOf(el.dataset.id),j=i+(+el.dataset.d);if(i<0||j<0||j>=L.length)return;var a=S.books.indexOf(L[i]),c=S.books.indexOf(L[j]);var t=S.books[a];S.books[a]=S.books[c];S.books[c]=t;save();render()},
+ bookstart:function(el){var b=S.books.filter(function(x){return x.id===el.dataset.id})[0];if(!b)return;if(!b.pages){var p=Math.round(num(window.prompt('How many pages is "'+b.title+'"?','')));if(!(p>=1))return;b.pages=Math.min(5000,p)}delete b.st;b.cur=b.cur||0;ui.bookTab='read';save();render();toast('Started. Happy reading.')},
  bookmenuclose:function(){ui.bookMenu=null;render()},
  bookkey:function(el,e){if(e&&e.detail===0){ui.bookMenu=el.dataset.book;render()}},
  nfccopy:function(){var u=$('#nfcurl').value;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){ui.nfcMsg='Link copied.';render()},function(){$('#nfcurl').select();ui.nfcMsg='Select and copy the link above.';render()})},
@@ -2019,7 +2047,7 @@ var F={
  goal:function(){var v=num($('#gl').value);if(v>=500){S.goal=Math.round(v);save();render()}},
  meal:function(f,e){var n=$('#mn').value.trim(),k=num($('#mk').value);if(!n||k<0)return;var m={name:n,kcal:Math.round(k),p:num($('#mp').value)};(S.meals[ui.calDate]=S.meals[ui.calDate]||[]).push({id:uid(),name:m.name,kcal:m.kcal,p:m.p});
   var sv=e&&e.submitter&&e.submitter.dataset.save==='1';if(sv)saveMeal(m);save();render();if(sv)toast('Saved for quick logging.')},
- book:function(){var t=$('#bt').value.trim(),p=Math.round(num($('#bp').value));if(!t||p<1)return;S.books.push({id:uid(),title:t,author:$('#ba').value.trim(),pages:p,cur:0});save();render()},
+ book:function(){var t=$('#bt').value.trim(),p=Math.round(num($('#bp').value))||0,tab=ui.bookTab||'read';if(!t||(tab==='read'&&p<1))return;var b={id:uid(),title:t,author:$('#ba').value.trim(),pages:p,cur:0};if(tab!=='read')b.st=tab;S.books.push(b);save();render()},
  note:function(){
   var b=$('#nb').value.trim(),t=$('#nt').value.trim();if(!b)return;
   if(ui.editNote){var n=S.notes.filter(function(x){return x.id===ui.editNote})[0];n.title=t;n.body=b;ui.editNote=null}
